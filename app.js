@@ -193,13 +193,38 @@ function landing(){
     </div>
   </section>`;
 }
+function positionLens(){
+  const nav=$('#nav');
+  const active=nav.querySelector('[aria-current]');
+  nav.classList.toggle('has-selection',!!active);
+  if(!active)return;
+  nav.style.setProperty('--lens-x',active.offsetLeft+'px');
+  nav.style.setProperty('--lens-width',active.offsetWidth+'px');
+}
+function updateTabs(path){
+  const nav=$('#nav');
+  const tabs=[['/',tr('首页','Home'),'home'],['/projects',tr('项目','Projects'),'projects'],['/activity',tr('动态','Activity'),'activity'],['/album',tr('相册','Album'),'album'],['/about',tr('关于','About'),'about']];
+  tabs.forEach(([route,label,symbol],index)=>{
+    let link=nav.children[index];
+    if(!link){
+      link=document.createElement('a');
+      link.href='#'+route;
+      link.innerHTML=icon(symbol)+'<span></span>';
+      nav.append(link);
+    }
+    link.querySelector('span').textContent=label;
+    link.setAttribute('aria-label',label);
+    link.title=label;
+    if(path===route||(route!=='/'&&path.startsWith(route+'/')))link.setAttribute('aria-current','page');
+    else link.removeAttribute('aria-current');
+  });
+  positionLens();
+}
+if(window.ResizeObserver)new ResizeObserver(positionLens).observe($('#nav'));
+window.addEventListener('resize',positionLens);
 function render(){
   const path=location.hash.slice(1)||'/';
-  const tabs=[['/',tr('首页','Home')],['/projects',tr('项目','Projects')],['/activity',tr('动态','Activity')],['/album',tr('相册','Album')],['/about',tr('关于','About')]];
-  $('#nav').innerHTML=tabs.map(([route,label])=>{
-    const active=path===route||(route!=='/'&&path.startsWith(route+'/'));
-    return '<a href="#'+route+'"'+(active?' aria-current="page"':'')+'>'+label+'</a>';
-  }).join('');
+  updateTabs(path);
   $('#site-footer').hidden=path==='/';
   let html='';
   if(path==='/')html=landing();
@@ -213,21 +238,34 @@ else if(path==='/album')html=albumMarkup();
 else if(path==='/about'){html='<section class="glass panel page"><img class="avatar" src="avatar.jpg" width="256" height="256" alt="'+siteName()+'"><h2>'+siteName()+'</h2><p>'+tr('一个记录创意与开发项目的个人空间。','A personal space for creative and development projects.')+'</p><div class="profile-links">'+profileLinks.map(([name,href,en])=>'<a class="pill" href="'+href+'" target="_blank" rel="noopener noreferrer">'+tr(name,en||name)+' '+icon('external')+'</a>').join('')+'</div></section>'}
 else{html='<section class="glass panel page"><h2>404</h2><a href="#/">Home</a></section>'}
 $('#view').innerHTML='<div class="view">'+html+'</div>';setupAlbum();document.dispatchEvent(new Event('viewrender'));if(path==='/projects'){const update=()=>{$('#results').innerHTML=projects.filter(p=>(category==='all'||p.category===category)&&[p.name,...p.tags].join(' ').toLowerCase().includes(query.toLowerCase())).map(projectCard).join('')||'<p>'+tr('暂无匹配项目','No matching projects')+'</p>';document.querySelectorAll('[data-cat]').forEach(b=>b.classList.toggle('active',b.dataset.cat===category))};$('#search').value=query;$('#search').oninput=e=>{query=e.target.value;update()};document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{category=b.dataset.cat;update()});update()}}
-window.addEventListener('hashchange',()=>{
-  const previous=$('#nav [aria-current]');
-  const links=Array.from(document.querySelectorAll('#nav a'));
-  const next=links.find(link=>link.hash===location.hash);
-  const backward=next&&links.indexOf(next)<links.indexOf(previous);
+let navigationId=0;
+window.addEventListener('hashchange',async()=>{
+  const id=++navigationId;
+  const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const outgoing=$('#view .view');
+  updateTabs(location.hash.slice(1)||'/');
+  if(motion&&outgoing?.animate){
+    const exit=outgoing.animate([
+      {opacity:1,transform:'scale(1)'},
+      {opacity:0,transform:'translateY(-5px) scale(.986)'}
+    ],{duration:100,easing:'ease-out',fill:'forwards'});
+    await Promise.race([exit.finished.catch(()=>{}),new Promise(resolve=>setTimeout(resolve,115))]);
+  }
+  if(id!==navigationId)return;
   render();
   $('.site-scroll').scrollTo(0,0);
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const page=$('#view .view');
-  const direction=backward?-1:1;
-  page.style.transformOrigin=backward?'right center':'left center';
-  page.animate?.([
-    {opacity:.4,transform:'perspective(1700px) rotateY('+direction*9+'deg) translateX('+direction*3+'%)'},
-    {opacity:1,transform:'none'}
-  ],{duration:380,easing:'cubic-bezier(.2,.72,.22,1)'});
+  if(!motion||!page.animate)return;
+  page.animate([
+    {opacity:0,transform:'translateY(24px) scale(.992)'},
+    {opacity:1,transform:'translateY(-4px) scale(1)',offset:.64},
+    {transform:'translateY(0) scale(1)'}
+  ],{duration:400,easing:'cubic-bezier(.2,.72,.28,1)'});
+  page.querySelectorAll('.photo-card,.wall-list li,.timeline strong,.profile-links a,.interests span').forEach((item,i)=>{
+    if(i>5)return;
+    item.animate([{opacity:0,transform:'translateY(9px)'},{opacity:1,transform:'translateY(0)'}],
+      {delay:i*45,duration:215,easing:'ease-out',fill:'backwards'});
+  });
 });
 let litCard;
 document.addEventListener('pointermove',event=>{
