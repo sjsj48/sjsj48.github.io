@@ -119,8 +119,10 @@ function setupWidgets(){
 setInterval(tick,1000);
 let language=localStorage.getItem('sjsj-lang')||'zh',theme=localStorage.getItem('sjsj-theme')||(matchMedia('(prefers-color-scheme:light)').matches?'light':'dark'),category='all',query='',url;
 const tr=(zh,en)=>language==='zh'?zh:en;
+const siteName=()=>tr('水晶水晶','Amethyst');
+const profileLinks=[['GitHub','https://github.com/sjsj48'],['哔哩哔哩','https://space.bilibili.com/1524785518','Bilibili'],['X','https://x.com/B0DFCE'],['网易云音乐','https://music.163.com/#/user/home?id=3393844911','NetEase Cloud Music'],['Discord','https://discord.com/users/1390138144413716521']];
 const projects=[{id:'lunar-viewer',name:'Lunar Viewer',category:'web',tags:['Minecraft','3D','Web'],live:'https://sjsj48.github.io/sjsj48-Lunar-Viewer/',source:'https://github.com/sjsj48/sjsj48-Lunar-Viewer'}];
-function apply(){document.documentElement.dataset.theme=theme;document.documentElement.lang=language==='zh'?'zh-CN':'en';$('#theme').innerHTML=icon(theme==='dark'?'moon':'sun');$('#lang').innerHTML=icon('language');$('#lang').title=language==='zh'?'English':'中文';if(!url)$('#track').textContent=tr('选择本地音乐','Choose local music');render()}
+function apply(){document.documentElement.dataset.theme=theme;document.title=siteName();$('.brand').textContent=siteName();$('#site-footer').textContent=siteName()+' © 2026';document.documentElement.lang=language==='zh'?'zh-CN':'en';$('#theme').innerHTML=icon(theme==='dark'?'moon':'sun');$('#lang').innerHTML=icon('language');$('#lang').title=language==='zh'?'English':'中文';if(!url)$('#track').textContent=tr('选择本地音乐','Choose local music');render()}
 $('#theme').onclick=()=>{theme=theme==='dark'?'light':'dark';localStorage.setItem('sjsj-theme',theme);apply()};$('#lang').onclick=()=>{language=language==='zh'?'en':'zh';localStorage.setItem('sjsj-lang',language);apply()};
 function projectCard(p){return '<a class="project-link" href="#/projects/'+p.id+'"><article class="project"><div class="project-cover">'+icon('moon')+'</div><h2 class="project-name">'+p.name+'</h2><p>'+tr('Minecraft 皮肤与 Lunar Client 饰品的交互式 3D 预览工具。','Interactive 3D preview for Minecraft skins and Lunar Client cosmetics.')+'</p><div class="tags">'+p.tags.map(t=>'<span class="tag">'+t+'</span>').join('')+'</div><div class="actions">'+tr('查看项目详情','View project')+' '+icon('right')+'</div></article></a>'}
 function activity(){return '<div class="timeline"><strong>2026.12.08</strong><p>'+tr('个人主页开始建设 · 冰银白视觉方案','Personal workspace initiated · Ice Silver design')+'</p><strong>2026.12.07</strong><p>'+tr('Lunar Viewer 项目开发与迭代','Lunar Viewer development and iteration')+'</p></div>'}
@@ -150,19 +152,19 @@ function setupAlbum(){
   },6500);
 }
 function render(){const path=location.hash.slice(1)||'/';const tabs=[['/',tr('首页','Home'),'home'],['/projects',tr('项目','Projects'),'projects'],['/activity',tr('动态','Activity'),'activity'],['/about',tr('关于','About'),'about']];let active=tabs.findIndex(([p])=>path===p||(p!=='/'&&path.startsWith(p+'/')));active=Math.max(0,active);$('#nav').style.setProperty('--tab',active);if(!$('#nav .lens'))$('#nav').insertAdjacentHTML('afterbegin','<span class="lens" aria-hidden="true"></span>');$('#nav').querySelectorAll('a').forEach(a=>a.remove());$('#nav').insertAdjacentHTML('beforeend',tabs.map(([p,n,k],i)=>'<a href="#'+p+'" class="'+(i===active?'active':'')+'" '+(i===active?'aria-current="page"':'')+'>'+icon(k)+'<span>'+n+'</span></a>').join(''));let html='';
-if(path==='/'){html='<section class="hero glass"><div><h1>SJSJ48.</h1><p>'+tr('创造、探索、记录。','Create, explore, document.')+'</p></div><img class="avatar" src="avatar.jpg" width="256" height="256" alt="SJSJ48"></section><div class="home-dashboard"><div class="grid"><section class="glass panel"><h2>'+tr('精选项目','Featured project')+'</h2>'+projectCard(projects[0])+'</section><section class="glass panel"><h2>'+tr('最近动态','Recent activity')+'</h2>'+activity()+'<a class="pill" href="#/activity">'+tr('全部动态','View all')+' ↗</a></section></div>'+widgets()+'</div>'}
+if(path==='/'){html='<section class="hero glass"><div><h1>'+siteName()+'</h1><p>'+tr('创造、探索、记录。','Create, explore, document.')+'</p></div><img class="avatar" src="avatar.jpg" width="256" height="256" alt="'+siteName()+'"></section><div class="home-dashboard"><div class="grid"><section class="glass panel"><h2>'+tr('精选项目','Featured project')+'</h2>'+projectCard(projects[0])+'</section><section class="glass panel"><h2>'+tr('最近动态','Recent activity')+'</h2>'+activity()+'<a class="pill" href="#/activity">'+tr('全部动态','View all')+' ↗</a></section></div>'+widgets()+'</div>'}
 else if(path==='/projects'){html='<section class="glass panel page"><div class="eyebrow">PROJECT INDEX</div><h2>'+tr('所有项目','All projects')+'</h2><div class="filters"><button data-cat="all">'+tr('全部','All')+'</button><button data-cat="web">Web</button><button data-cat="design">'+tr('设计','Design')+'</button><input class="search" id="search" aria-label="Search" placeholder="'+tr('搜索项目','Search projects')+'"></div><div id="results"></div></section>'}
 else if(path==='/projects/lunar-viewer'){const p=projects[0];html='<section class="glass panel page"><a href="#/projects">'+icon('left')+' '+tr('返回项目','Back to projects')+'</a><div class="project-cover detail-cover">'+icon('moon')+'</div><div class="eyebrow">PROJECT / 01</div><h1 class="project-name detail-title">Lunar Viewer</h1><p>'+tr('通过玩家名称查询并预览 Minecraft 皮肤与 Lunar Client 饰品，探索个性化 3D 角色展示。','Look up players and explore their Minecraft skins and Lunar Client cosmetics in 3D.')+'</p><div class="tags">'+p.tags.map(t=>'<span class="tag">'+t+'</span>').join('')+'</div><div class="actions"><a class="pill" href="'+p.live+'" target="_blank" rel="noopener">'+icon('external')+tr('访问项目网站','Visit website')+'</a><a class="pill" href="'+p.source+'" target="_blank" rel="noopener">'+icon('code')+tr('查看源代码','View source')+'</a></div></section>'}
 else if(path==='/activity'){html='<section class="glass panel page"><div class="eyebrow">CHANGELOG</div><h2>'+tr('个人动态','Activity')+'</h2>'+activity()+'</section>'}
 else if(path==='/guestbook'){
   html='<section class="glass panel page"><h2>'+tr('留言墙','Guestbook')+'</h2><p>'+tr('这里显示保存在当前浏览器的留言。','This wall shows messages saved in this browser.')+'</p><div id="guest-stream" class="guest-stream" aria-hidden="true"></div><button id="wall-write" type="button">'+tr('写留言','Write a message')+'</button><ol id="wall-list" class="guest-list wall-list"></ol></section>';
 }
-else if(path==='/album'||path==='/about'){html='<section class="glass panel page"><img class="avatar" src="avatar.jpg" width="256" height="256" alt="SJSJ48"><h2>SJSJ48</h2><p>'+tr('一个记录创意与开发项目的个人空间。','A personal space for creative and development projects.')+'</p><a class="pill" href="https://github.com/sjsj48" target="_blank" rel="noopener">GitHub ↗</a></section>'+albumMarkup()}
+else if(path==='/album'||path==='/about'){html='<section class="glass panel page"><img class="avatar" src="avatar.jpg" width="256" height="256" alt="'+siteName()+'"><h2>'+siteName()+'</h2><p>'+tr('一个记录创意与开发项目的个人空间。','A personal space for creative and development projects.')+'</p><div class="profile-links">'+profileLinks.map(([name,href,en])=>'<a class="pill" href="'+href+'" target="_blank" rel="noopener noreferrer">'+tr(name,en||name)+' '+icon('external')+'</a>').join('')+'</div></section>'+albumMarkup()}
 else{html='<section class="glass panel page"><h2>404</h2><a href="#/">Home</a></section>'}
 $('#view').innerHTML='<div class="view">'+html+'</div>';setupWidgets();setupAlbum();document.dispatchEvent(new Event('viewrender'));if(path==='/projects'){const update=()=>{$('#results').innerHTML=projects.filter(p=>(category==='all'||p.category===category)&&[p.name,...p.tags].join(' ').toLowerCase().includes(query.toLowerCase())).map(projectCard).join('')||'<p>'+tr('暂无匹配项目','No matching projects')+'</p>';document.querySelectorAll('[data-cat]').forEach(b=>b.classList.toggle('active',b.dataset.cat===category))};$('#search').value=query;$('#search').oninput=e=>{query=e.target.value;update()};document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{category=b.dataset.cat;update()});update()}}
 window.addEventListener('hashchange',()=>{const update=()=>{render();window.scrollTo(0,0)};if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion:reduce)').matches)document.startViewTransition(update);else update()});document.addEventListener('pointermove',e=>document.querySelectorAll('.glass').forEach(c=>{let r=c.getBoundingClientRect();c.style.setProperty('--x',e.clientX-r.left+'px');c.style.setProperty('--y',e.clientY-r.top+'px')}));
-$('#pick').innerHTML=icon('music');$('#play').innerHTML=icon('play');const audio=$('#audio');$('#pick').onclick=()=>$('#file').click();$('#file').onchange=e=>{let f=e.target.files[0];if(!f)return;audio.pause();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);audio.src=url;$('#track').textContent=f.name;audio.play().catch(()=>{})};$('#play').onclick=()=>{if(!audio.getAttribute('src')){$('#file').click();return}audio.paused?audio.play().catch(()=>{}):audio.pause()};audio.onplay=()=>$('#play').innerHTML=icon('pause');audio.onpause=()=>$('#play').innerHTML=icon('play');audio.ontimeupdate=()=>{if(Number.isFinite(audio.duration)&&audio.duration>0)$('#seek').value=100*audio.currentTime/audio.duration};$('#seek').oninput=e=>{if(Number.isFinite(audio.duration))audio.currentTime=audio.duration*e.target.value/100};audio.onerror=()=>{$('#track').textContent=tr('无法播放此音频','Unable to play this audio')};apply();
-if(sessionStorage.getItem('sjsj-boot')||matchMedia('(prefers-reduced-motion:reduce)').matches){$('#boot').remove()}else{const lines=['$ sjsj48 terminal --init','[boot] 个人终端正在启动…','[ ok ] workspace.ready = true'];lines.forEach((s,i)=>setTimeout(()=>{$('#bootlog').textContent+=s+'\n'},i*420));setTimeout(()=>{$('#boot').classList.add('done');sessionStorage.setItem('sjsj-boot','1');setTimeout(()=>$('#boot').remove(),550)},1500)}
+$('#pick').innerHTML=icon('music');$('#play').innerHTML=icon('play');const audio=$('#audio');$('#pick').onclick=()=>$('#file').click();$('#file').onchange=e=>{let f=e.target.files[0];if(!f)return;audio.pause();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);audio.src=url;$('#track').textContent=f.name;audio.play().catch(()=>{})};$('#play').onclick=()=>{clearAutoplayFallback();if(ctx?.state==='suspended')ctx.resume().catch(()=>{});if(!audio.getAttribute('src')){$('#file').click();return}audio.paused?audio.play().catch(()=>{}):audio.pause()};audio.onplay=()=>$('#play').innerHTML=icon('pause');audio.onpause=()=>$('#play').innerHTML=icon('play');audio.ontimeupdate=()=>{if(Number.isFinite(audio.duration)&&audio.duration>0)$('#seek').value=100*audio.currentTime/audio.duration};$('#seek').oninput=e=>{if(Number.isFinite(audio.duration))audio.currentTime=audio.duration*e.target.value/100};audio.onerror=()=>{$('#track').textContent=tr('无法播放此音频','Unable to play this audio')};apply();
+if(sessionStorage.getItem('sjsj-boot')||matchMedia('(prefers-reduced-motion:reduce)').matches){$('#boot').remove()}else{const lines=['$ terminal --init '+siteName(),'[boot] 个人终端正在启动…','[ ok ] workspace.ready = true'];lines.forEach((s,i)=>setTimeout(()=>{$('#bootlog').textContent+=s+'\n'},i*420));setTimeout(()=>{$('#boot').classList.add('done');sessionStorage.setItem('sjsj-boot','1');setTimeout(()=>$('#boot').remove(),550)},1500)}
 
 /* Local music library */
 const expanded=document.createElement('section');
@@ -173,8 +175,8 @@ expanded.innerHTML='<div class="music-head"><div class="music-art">'+icon('music
 $('.player').append(expanded);
 const musicInfo=document.createElement('button');musicInfo.innerHTML='ⓘ';musicInfo.setAttribute('aria-label','Music details');$('#pick').before(musicInfo);
 $('#music-import').onclick=()=>$('#file').click();$('#music-toggle').onclick=()=>$('#play').click();
-const vol=$('#music-volume'), loop=$('#music-loop');audio.volume=Number(localStorage.getItem('sjsj-volume')??'.5');vol.value=audio.volume;audio.loop=localStorage.getItem('sjsj-loop')==='true';loop.checked=audio.loop;
-vol.oninput=()=>{audio.volume=Number(vol.value);localStorage.setItem('sjsj-volume',vol.value)};loop.onchange=()=>{audio.loop=loop.checked;localStorage.setItem('sjsj-loop',String(loop.checked))};
+const vol=$('#music-volume'), loop=$('#music-loop');audio.volume=Number(localStorage.getItem('sjsj-volume')??'.5');vol.value=audio.volume;audio.loop=localStorage.getItem('sjsj-loop-preference')!=='false';loop.checked=audio.loop;
+vol.oninput=()=>{audio.volume=Number(vol.value);localStorage.setItem('sjsj-volume',vol.value)};loop.onchange=()=>{audio.loop=loop.checked;localStorage.setItem('sjsj-loop-preference',String(loop.checked))};
 let ctx,analyser,bins;const bars=$('#dock-bars');for(let i=0;i<40;i++)bars.append(document.createElement('i'));
 
 audio.addEventListener('play',()=>{try{if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();analyser=ctx.createAnalyser();analyser.fftSize=256;bins=new Uint8Array(analyser.frequencyBinCount);ctx.createMediaElementSource(audio).connect(analyser);analyser.connect(ctx.destination)}ctx.resume().catch(()=>{})}catch(e){}$('#music-toggle').innerHTML=icon('pause')});
@@ -241,7 +243,7 @@ $('#music-default').onclick=()=>{
 const originalApply=apply;apply=function(){originalApply();if(!url)showFeaturedTrack()};
 /* Persist local audio in IndexedDB; never upload it. */
 const musicDB=new Promise((resolve,reject)=>{const req=indexedDB.open('sjsj-music',1);req.onupgradeneeded=()=>req.result.createObjectStore('tracks');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
-musicDB.then(db=>{const req=db.transaction('tracks').objectStore('tracks').get('last');req.onsuccess=()=>{const f=req.result;if(!f||url||localStorage.getItem('sjsj-featured-audio')==='true')return;url=URL.createObjectURL(f);audio.src=url;audio.play().catch(()=>{});const known=/space.walk/i.test(f.name)&&/pikasonic/i.test(f.name);$('#track').textContent=known?'Space Walk · PIKASONIC':f.name;$('.music-head strong').textContent=known?'Space Walk (PIKASONIC Remix)':f.name;$('.music-head small').textContent=known?'HOYO-MiX · PIKASONIC':'Local audio';$('.island-expanded details').hidden=!known;$('#music-current').textContent=f.name;audio.addEventListener('loadedmetadata',()=>{const p=Number(localStorage.getItem('sjsj-position')||0);if(p<audio.duration)audio.currentTime=p},{once:true})}}).catch(()=>{});
+musicDB.then(db=>{const req=db.transaction('tracks').objectStore('tracks').get('last');req.onsuccess=()=>{const f=req.result;if(!f||url||localStorage.getItem('sjsj-featured-audio')==='true')return;url=URL.createObjectURL(f);const wasPlaying=!audio.paused;audio.src=url;if(autoplayPending||wasPlaying)audio.play().catch(()=>{});const known=/space.walk/i.test(f.name)&&/pikasonic/i.test(f.name);$('#track').textContent=known?'Space Walk · PIKASONIC':f.name;$('.music-head strong').textContent=known?'Space Walk (PIKASONIC Remix)':f.name;$('.music-head small').textContent=known?'HOYO-MiX · PIKASONIC':'Local audio';$('.island-expanded details').hidden=!known;$('#music-current').textContent=f.name;audio.addEventListener('loadedmetadata',()=>{const p=Number(localStorage.getItem('sjsj-position')||0);if(p<audio.duration)audio.currentTime=p},{once:true})}}).catch(()=>{});
 $('#file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;localStorage.removeItem('sjsj-position');localStorage.removeItem('sjsj-featured-audio');musicDB.then(db=>db.transaction('tracks','readwrite').objectStore('tracks').put(f,'last')).catch(()=>{});e.target.value=''});
 audio.addEventListener('timeupdate',()=>{if(url&&Number.isFinite(audio.currentTime))localStorage.setItem('sjsj-position',String(audio.currentTime))});
 
@@ -474,16 +476,39 @@ $('#view').addEventListener('pointerout', event => {
 });
 
 const dockAudio=$('#dock-audio');
-$('#dock-audio-toggle').onclick=()=>$('#play').click();
+const dockToggle=$('#dock-audio-toggle');
 function updateDockAudio(){
   const playing=!audio.paused;
   dockAudio.classList.toggle('audio-playing',playing);
-  const button=$('#dock-audio-toggle');
-  button.innerHTML=icon(playing?'pause':'play');
-  button.setAttribute('aria-label',playing?tr('暂停音乐','Pause music'):tr('播放音乐','Play music'));
+  const label=playing?tr('暂停音乐','Pause music'):tr('播放音乐','Play music');
+  dockToggle.setAttribute('aria-label',label);
+  dockToggle.title=label;
 }
 audio.addEventListener('play',updateDockAudio);
 audio.addEventListener('pause',updateDockAudio);
 audio.addEventListener('ended',updateDockAudio);
+dockToggle.onclick=()=>$('#play').click();
+const applyDockLanguage=apply;
+apply=function(){
+  applyDockLanguage();
+  updateDockAudio();
+};
+
+let autoplayPending=true;
+function clearAutoplayFallback(){
+  autoplayPending=false;
+  document.removeEventListener('click',resumeFromInteraction,true);
+  document.removeEventListener('keydown',resumeFromInteraction,true);
+}
+function resumeFromInteraction(event){
+  if(!event.isTrusted)return;
+  if(event.type==='keydown'&&!['Enter',' ','Tab'].includes(event.key))return;
+  if(event.target instanceof Element&&event.target.closest('#dock-audio-toggle,#play,#music-toggle,#music-import,#file'))return;
+  clearAutoplayFallback();
+  if(ctx?.state==='suspended')ctx.resume().catch(()=>{});
+  if(audio.paused)audio.play().catch(()=>{});
+}
+document.addEventListener('click',resumeFromInteraction,true);
+document.addEventListener('keydown',resumeFromInteraction,true);
 updateDockAudio();
 audio.play().catch(()=>{});

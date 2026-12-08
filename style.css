@@ -413,20 +413,26 @@ body::before {
 
 /* Audio spectrum, calendar and profile gallery */
 .dock-audio {
-  position: fixed; z-index: 39; left: 50%;
-  bottom: calc(83px + env(safe-area-inset-bottom, 0px));
+  position: fixed; z-index: 41; left: 50%;
+  bottom: calc(79px + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
-  width: min(460px, calc(100% - 24px));
-  height: 42px; display: flex; align-items: end; gap: 7px;
-  padding: 0 10px 4px 4px;
-  border-radius: 19px;
-  background: var(--dock);
+  width: min(424px, calc(100% - 48px));
+  height: 38px;
 }
-#dock-audio-toggle { padding: 0; width: 36px; height: 34px; display: grid; place-items: center; flex: none; }
-#dock-audio-toggle .ico { width: 19px; height: 19px; }
-#dock-bars { display: grid; grid-template-columns: repeat(40,minmax(0,1fr)); align-items: end; gap: 3px; flex: 1; height: 100%; }
-#dock-bars i { display: block; width: min(3px,100%); height: 3px; border-radius: 2px 2px 0 0; background: currentColor; opacity: .58; }
-.audio-playing #dock-bars i { opacity: .76; }
+#dock-audio-toggle,
+#dock-audio-toggle:hover {
+  display: block; width: 100%; height: 100%; padding: 0 4px 2px;
+  border: 0; border-radius: 0; background: transparent; box-shadow: none;
+}
+#dock-audio-toggle:active { transform: none; }
+#dock-bars { display: grid; grid-template-columns: repeat(40,minmax(0,1fr)); align-items: end; gap: 3px; height: 100%; }
+#dock-bars i { display: block; justify-self: center; width: min(3px,100%); height: 3px; border-radius: 2px 2px 0 0; background: currentColor; opacity: .52; }
+.dock-audio:not(.audio-playing) #dock-bars i:nth-child(4n+1) { height: 7px !important; }
+.dock-audio:not(.audio-playing) #dock-bars i:nth-child(7n+3) { height: 10px !important; }
+.audio-playing #dock-bars i { opacity: .8; }
+.profile-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.profile-links .pill { display: inline-flex; align-items: center; gap: 6px; }
+.profile-links .ico { width: 16px; height: 16px; }
 @media (max-width:700px) {
   .quick-tools:not(.orb-positioned) { bottom: calc(134px + env(safe-area-inset-bottom,0px)); }
   .shell { padding-bottom: 165px; }
