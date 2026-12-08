@@ -1,1 +1,22 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>SJSJ48 — Workspace</title><link rel="stylesheet" href="style.css?v=408f389c"><script defer src="app.js?v=0b8383a0"></script></head><body><div id="boot"><pre id="bootlog"></pre></div><div class="shell"><header class="glass"><a class="brand" href="#/">SJSJ48.</a><div class="tools"><button id="theme" aria-label="Theme">☾</button><button id="lang">EN</button></div></header><main id="view"></main><footer>SJSJ48 © 2026 · PERSONAL WORKSPACE</footer></div><aside class="glass player"><button id="play" aria-label="Play or pause">▶</button><div class="track"><span id="track">Music</span><input id="seek" type="range" min="0" max="100" value="0" aria-label="Playback progress"></div><button id="pick" aria-label="Choose audio">♫ ＋</button><input id="file" type="file" accept="audio/*" hidden><audio id="audio"></audio></aside><nav id="nav" class="dock glass" aria-label="Main navigation"></nav></body></html>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>SJSJ48 — Workspace</title><link rel="stylesheet" href="style.css?v=tools-1"><script defer src="app.js?v=tools-1"></script></head><body><div id="boot"><pre id="bootlog"></pre></div><div class="shell"><header class="glass"><a class="brand" href="#/">SJSJ48.</a><div class="tools"><button id="theme" aria-label="Theme">☾</button><button id="lang">EN</button></div></header><main id="view"></main><footer>SJSJ48 © 2026 · PERSONAL WORKSPACE</footer></div><div id="quick-tools" class="quick-tools">
+  <div id="quick-panel" class="glass quick-panel" hidden inert>
+    <div class="quick-actions">
+      <button id="quick-music" type="button" aria-controls="quick-player" aria-expanded="false">音乐</button>
+      <button id="quick-guest" type="button" aria-controls="guest-panel" aria-expanded="false">留言</button>
+      <button id="quick-top" type="button">回到顶部</button>
+    </div>
+    <aside id="quick-player" class="glass player" aria-label="Music player" hidden><button id="play" aria-label="Play or pause">▶</button><div class="track"><span id="track">Music</span><input id="seek" type="range" min="0" max="100" value="0" aria-label="Playback progress"></div><button id="pick" aria-label="Choose audio">♫ ＋</button><input id="file" type="file" accept="audio/*" hidden><audio id="audio"></audio></aside>
+    <section id="guest-panel" class="guest-panel" hidden>
+      <form id="guest-form">
+        <label id="guest-label" for="guest-message">留言内容</label>
+        <textarea id="guest-message" rows="3" required maxlength="500" aria-describedby="guest-note"></textarea>
+        <p id="guest-note">在 GitHub 登录并确认后，留言会作为公开议题发布。</p>
+        <button id="guest-submit" type="submit">前往 GitHub 发布</button>
+      </form>
+      <a id="guest-link" href="https://github.com/sjsj48/sjsj48.github.io/issues?q=is%3Aissue%20%22Guestbook%22%20in%3Atitle" target="_blank" rel="noopener noreferrer">查看公开留言 ↗</a>
+    </section>
+  </div>
+  <button id="quick-trigger" type="button" class="quick-trigger" aria-label="更多功能" aria-controls="quick-panel" aria-expanded="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+</div><nav id="nav" class="dock glass" aria-label="Main navigation"></nav></body></html>

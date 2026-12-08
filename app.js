@@ -24,7 +24,7 @@ else{html='<section class="glass panel page"><h2>404</h2><a href="#/">Home</a></
 $('#view').innerHTML='<div class="view">'+html+'</div>';setupWidgets();if(path==='/projects'){const update=()=>{$('#results').innerHTML=projects.filter(p=>(category==='all'||p.category===category)&&[p.name,...p.tags].join(' ').toLowerCase().includes(query.toLowerCase())).map(projectCard).join('')||'<p>'+tr('暂无匹配项目','No matching projects')+'</p>';document.querySelectorAll('[data-cat]').forEach(b=>b.classList.toggle('active',b.dataset.cat===category))};$('#search').value=query;$('#search').oninput=e=>{query=e.target.value;update()};document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{category=b.dataset.cat;update()});update()}}
 window.addEventListener('hashchange',()=>{const update=()=>{render();window.scrollTo(0,0)};if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion:reduce)').matches)document.startViewTransition(update);else update()});document.addEventListener('pointermove',e=>document.querySelectorAll('.glass').forEach(c=>{let r=c.getBoundingClientRect();c.style.setProperty('--x',e.clientX-r.left+'px');c.style.setProperty('--y',e.clientY-r.top+'px')}));
 $('#pick').innerHTML=icon('music');$('#play').innerHTML=icon('play');const audio=$('#audio');$('#pick').onclick=()=>$('#file').click();$('#file').onchange=e=>{let f=e.target.files[0];if(!f)return;audio.pause();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);audio.src=url;$('#track').textContent=f.name;audio.play().catch(()=>{})};$('#play').onclick=()=>{if(!url){$('#file').click();return}audio.paused?audio.play().catch(()=>{}):audio.pause()};audio.onplay=()=>$('#play').innerHTML=icon('pause');audio.onpause=()=>$('#play').innerHTML=icon('play');audio.ontimeupdate=()=>{if(Number.isFinite(audio.duration)&&audio.duration>0)$('#seek').value=100*audio.currentTime/audio.duration};$('#seek').oninput=e=>{if(Number.isFinite(audio.duration))audio.currentTime=audio.duration*e.target.value/100};audio.onerror=()=>{$('#track').textContent=tr('无法播放此音频','Unable to play this audio')};apply();
-if(sessionStorage.getItem('sjsj-boot')||matchMedia('(prefers-reduced-motion:reduce)').matches){$('#boot').remove()}else{const lines=['> SJSJ48 SYSTEM INITIALIZING','> LOADING ICE SILVER INTERFACE','> WORKSPACE ONLINE'];lines.forEach((s,i)=>setTimeout(()=>{$('#bootlog').textContent+=s+'\n'},i*420));setTimeout(()=>{$('#boot').classList.add('done');sessionStorage.setItem('sjsj-boot','1');setTimeout(()=>$('#boot').remove(),550)},1500)}
+if(sessionStorage.getItem('sjsj-boot')||matchMedia('(prefers-reduced-motion:reduce)').matches){$('#boot').remove()}else{const lines=['$ sjsj48 terminal --init','[boot] 个人终端正在启动…','[ ok ] workspace.ready = true'];lines.forEach((s,i)=>setTimeout(()=>{$('#bootlog').textContent+=s+'\n'},i*420));setTimeout(()=>{$('#boot').classList.add('done');sessionStorage.setItem('sjsj-boot','1');setTimeout(()=>$('#boot').remove(),550)},1500)}
 
 /* Local music library */
 const expanded=document.createElement('section');
@@ -88,3 +88,89 @@ const musicDB=new Promise((resolve,reject)=>{const req=indexedDB.open('sjsj-musi
 musicDB.then(db=>{const req=db.transaction('tracks').objectStore('tracks').get('last');req.onsuccess=()=>{const f=req.result;if(!f||url)return;url=URL.createObjectURL(f);audio.src=url;const known=/space.walk/i.test(f.name)&&/pikasonic/i.test(f.name);$('#track').textContent=known?'Space Walk · PIKASONIC':f.name;$('.music-head strong').textContent=known?'Space Walk (PIKASONIC Remix)':f.name;$('.music-head small').textContent=known?'HOYO-MiX · PIKASONIC':'Local audio';$('.island-expanded details').hidden=!known;$('#music-current').textContent=f.name;audio.addEventListener('loadedmetadata',()=>{const p=Number(localStorage.getItem('sjsj-position')||0);if(p<audio.duration)audio.currentTime=p},{once:true})}}).catch(()=>{});
 $('#file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;localStorage.removeItem('sjsj-position');musicDB.then(db=>db.transaction('tracks','readwrite').objectStore('tracks').put(f,'last')).catch(()=>{});e.target.value=''});
 audio.addEventListener('timeupdate',()=>{if(Number.isFinite(audio.currentTime))localStorage.setItem('sjsj-position',String(audio.currentTime))});
+
+/* Floating tools */
+const tools = $('#quick-tools');
+const trigger = $('#quick-trigger');
+const toolsPanel = $('#quick-panel');
+const musicButton = $('#quick-music');
+const guestButton = $('#quick-guest');
+const guestPanel = $('#guest-panel');
+const topButton = $('#quick-top');
+
+function selectTool(button) {
+  if (button !== musicButton && opened) expandMusic(false);
+  island.hidden = button !== musicButton;
+  guestPanel.hidden = button !== guestButton;
+  musicButton.setAttribute('aria-expanded', String(button === musicButton));
+  guestButton.setAttribute('aria-expanded', String(button === guestButton));
+}
+
+function toggleTools(open) {
+  if (!open && toolsPanel.contains(document.activeElement)) trigger.focus();
+  trigger.setAttribute('aria-expanded', String(open));
+  toolsPanel.inert = !open;
+  toolsPanel.hidden = !open;
+  if (!open) selectTool(null);
+}
+
+trigger.onclick = () => toggleTools(toolsPanel.hidden);
+musicButton.onclick = () => selectTool(island.hidden ? musicButton : null);
+guestButton.onclick = () => selectTool(guestPanel.hidden ? guestButton : null);
+topButton.onclick = () => {
+  window.scrollTo({top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+  toggleTools(false);
+};
+document.addEventListener('click', event => {
+  if (!tools.contains(event.target) && !toolsPanel.hidden) toggleTools(false);
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !toolsPanel.hidden && !opened) toggleTools(false);
+}, {capture: true});
+
+$('#guest-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const message = $('#guest-message').value.trim();
+  if (!message) {
+    $('#guest-message').focus();
+    return;
+  }
+  const query = new URLSearchParams({title: '访客留言 / Guestbook', body: message});
+  window.open('https://github.com/sjsj48/sjsj48.github.io/issues/new?' + query, '_blank', 'noopener,noreferrer');
+});
+
+const applySitePreferences = apply;
+apply = function () {
+  applySitePreferences();
+  trigger.setAttribute('aria-label', tr('更多功能', 'More tools'));
+  musicButton.textContent = tr('音乐', 'Music');
+  guestButton.textContent = tr('留言', 'Guestbook');
+  topButton.textContent = tr('回到顶部', 'Back to top');
+  $('#guest-label').textContent = tr('留言内容', 'Your message');
+  $('#guest-note').textContent = tr('在 GitHub 登录并确认后，留言会作为公开议题发布。', 'Sign in and confirm on GitHub to publish your message as a public issue.');
+  $('#guest-submit').textContent = tr('前往 GitHub 发布', 'Continue to GitHub');
+  $('#guest-link').textContent = tr('查看公开留言 ↗', 'Read public messages ↗');
+};
+apply();
+
+const pointerMotion = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+$('#view').addEventListener('pointermove', event => {
+  if (!pointerMotion.matches || event.pointerType !== 'mouse') return;
+  const link = event.target.closest('.project-link');
+  if (!link) return;
+  const card = link.querySelector('.project');
+  const rect = link.getBoundingClientRect();
+  const x = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+  const y = Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height));
+  card.style.setProperty('--spot-x', x * 100 + '%');
+  card.style.setProperty('--spot-y', y * 100 + '%');
+  card.style.setProperty('--tilt-x', (0.5 - y) * 5 + 'deg');
+  card.style.setProperty('--tilt-y', (x - 0.5) * 5 + 'deg');
+});
+$('#view').addEventListener('pointerout', event => {
+  const link = event.target.closest('.project-link');
+  if (!link || link.contains(event.relatedTarget)) return;
+  const card = link.querySelector('.project');
+  card.style.removeProperty('--tilt-x');
+  card.style.removeProperty('--tilt-y');
+});
