@@ -37,7 +37,30 @@ const vol=$('#music-volume'), loop=$('#music-loop');audio.volume=Number(localSto
 vol.oninput=()=>{audio.volume=Number(vol.value);localStorage.setItem('sjsj-volume',vol.value)};loop.onchange=()=>{audio.loop=loop.checked;localStorage.setItem('sjsj-loop',String(loop.checked))};
 let ctx,analyser,bins;const bars=$('#music-bars');for(let i=0;i<24;i++)bars.append(document.createElement('i'));
 function musicFrame(){if(!audio.paused&&analyser){analyser.getByteFrequencyData(bins);Array.from(bars.children).forEach((b,i)=>b.style.height=(5+bins[Math.floor(i*1.5)]/255*45)+'px')}else Array.from(bars.children).forEach(b=>b.style.height='5px');if(musicPanel.open)requestAnimationFrame(musicFrame)}
-musicInfo.addEventListener('click',()=>requestAnimationFrame(musicFrame));
+
 audio.addEventListener('play',()=>{try{if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();analyser=ctx.createAnalyser();analyser.fftSize=256;bins=new Uint8Array(analyser.frequencyBinCount);ctx.createMediaElementSource(audio).connect(analyser);analyser.connect(ctx.destination)}ctx.resume().catch(()=>{})}catch(e){}$('#music-toggle').innerHTML=icon('pause')});
 audio.addEventListener('pause',()=>$('#music-toggle').innerHTML=icon('play'));
-$('#file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const known=/space.walk/i.test(f.name)&&/pikasonic/i.test(f.name);$('#music-current').textContent=f.name;musicPanel.querySelector('.music-head strong').textContent=known?'Space Walk (PIKASONIC Remix)':f.name;musicPanel.querySelector('.music-head small').textContent=known?'HOYO-MiX · PIKASONIC':'Local audio';musicPanel.querySelector('details').hidden=!known;if(known)$('#track').textContent='Space Walk · PIKASONIC';});
+$('#file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const known=/space.walk/i.test(f.name)&&/pikasonic/i.test(f.name);$('#music-current').textContent=f.name;document.querySelector('.music-head strong').textContent=known?'Space Walk (PIKASONIC Remix)':f.name;document.querySelector('.music-head small').textContent=known?'HOYO-MiX · PIKASONIC':'Local audio';document.querySelector('details').hidden=!known;if(known)$('#track').textContent='Space Walk · PIKASONIC';});
+
+/* Dynamic Island: same surface expands, no audio reload */
+const island=$('.player');island.classList.add('island');
+const topRow=document.createElement('div');topRow.className='island-row';
+const art=document.createElement('button');art.className='island-art';art.setAttribute('aria-label','Expand music');art.innerHTML=icon('music');
+const wave=document.createElement('span');wave.className='island-wave';wave.setAttribute('aria-hidden','true');for(let i=0;i<5;i++)wave.append(document.createElement('i'));
+island.prepend(topRow);topRow.append(art,$('.track'),$('#play'),wave,musicInfo);
+const expanded=document.createElement('section');expanded.className='island-expanded';expanded.inert=true;
+expanded.append(...Array.from(musicPanel.children));island.append(expanded,$('#pick'));musicPanel.remove();$('#pick').hidden=true;
+let opened=false;function expandMusic(next){opened=next;island.classList.toggle('expanded',next);expanded.inert=!next;art.setAttribute('aria-expanded',String(next));musicInfo.setAttribute('aria-expanded',String(next));if(next)requestAnimationFrame(islandFrame)}
+art.onclick=()=>expandMusic(!opened);musicInfo.onclick=()=>expandMusic(!opened);$('#music-close').onclick=()=>expandMusic(false);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&opened)expandMusic(false)});
+const timeRow=document.createElement('div');timeRow.className='music-times';timeRow.innerHTML='<span>0:00</span><span>0:00</span>';$('#music-bars').after(timeRow);
+function stamp(v){return Number.isFinite(v)?Math.floor(v/60)+':'+String(Math.floor(v%60)).padStart(2,'0'):'0:00'}
+audio.addEventListener('timeupdate',()=>{timeRow.firstChild.textContent=stamp(audio.currentTime);timeRow.lastChild.textContent=stamp(audio.duration)});
+function islandFrame(){if(analyser&&!audio.paused){analyser.getByteFrequencyData(bins);Array.from(bars.children).forEach((b,i)=>b.style.height=(5+bins[Math.floor(i*1.5)]/255*45)+'px');Array.from(wave.children).forEach((b,i)=>b.style.height=(4+bins[i*4+2]/255*17)+'px')}else{Array.from(wave.children).forEach(b=>b.style.height='4px');Array.from(bars.children).forEach(b=>b.style.height='5px')}if(opened||!audio.paused)requestAnimationFrame(islandFrame)}
+audio.addEventListener('play',()=>{island.classList.add('playing');requestAnimationFrame(islandFrame)});audio.addEventListener('pause',()=>island.classList.remove('playing'));
+$('#track').textContent='Space Walk · PIKASONIC';$('#music-current').textContent='导入本地歌曲即可播放 / Import the local track to play.';
+const originalApply=apply;apply=function(){originalApply();if(!url)$('#track').textContent='Space Walk · PIKASONIC'};
+/* Persist local audio in IndexedDB; never upload it. */
+const musicDB=new Promise((resolve,reject)=>{const req=indexedDB.open('sjsj-music',1);req.onupgradeneeded=()=>req.result.createObjectStore('tracks');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
+musicDB.then(db=>{const req=db.transaction('tracks').objectStore('tracks').get('last');req.onsuccess=()=>{const f=req.result;if(!f||url)return;url=URL.createObjectURL(f);audio.src=url;const known=/space.walk/i.test(f.name)&&/pikasonic/i.test(f.name);$('#track').textContent=known?'Space Walk · PIKASONIC':f.name;$('.music-head strong').textContent=known?'Space Walk (PIKASONIC Remix)':f.name;$('.music-head small').textContent=known?'HOYO-MiX · PIKASONIC':'Local audio';$('.island-expanded details').hidden=!known;$('#music-current').textContent=f.name;audio.addEventListener('loadedmetadata',()=>{const p=Number(localStorage.getItem('sjsj-position')||0);if(p<audio.duration)audio.currentTime=p},{once:true})}}).catch(()=>{});
+$('#file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;localStorage.removeItem('sjsj-position');musicDB.then(db=>db.transaction('tracks','readwrite').objectStore('tracks').put(f,'last')).catch(()=>{})});
+audio.addEventListener('timeupdate',()=>{if(Number.isFinite(audio.currentTime))localStorage.setItem('sjsj-position',String(audio.currentTime))});
