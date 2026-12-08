@@ -3,9 +3,58 @@ const shapes={home:'<path d="M3 10 12 3l9 7v9a2 2 0 0 1-2 2h-4v-6a3 3 0 0 0-6 0v
 const icon=k=>'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">'+shapes[k]+'</svg>';
 let calendarOffset=0;
 function widgets(){return '<div class="widgets"><section class="glass widget"><div class="widget-head">'+tr('本地时间','Local time')+icon('clock')+'</div><div class="clock-time" id="clock"></div><p id="date"></p></section><section class="glass widget"><div class="widget-head"><span id="month"></span><div class="calendar-controls"><button id="prev" aria-label="Previous month">'+icon('left')+'</button><button id="next" aria-label="Next month">'+icon('right')+'</button></div></div><div class="calendar-grid" id="calendar"></div></section></div>'}
-function tick(){if(!$('#clock'))return;const n=new Date(),l=language==='zh'?'zh-CN':'en-US';$('#clock').textContent=n.toLocaleTimeString(l,{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});$('#date').textContent=n.toLocaleDateString(l,{month:'long',day:'numeric',weekday:'long'});}
+function tick(){
+  const clock=$('#clock');
+  if(!clock)return;
+  const now=new Date();
+  const locale=language==='zh'?'zh-CN':'en-US';
+  const time=now.toLocaleTimeString(locale,{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+  if(clock.getAttribute('aria-label')!==time){
+    clock.setAttribute('aria-label',time);
+    [...time.split(':')].forEach((part,index)=>{
+      let tile=clock.querySelectorAll('.clock-tile')[index];
+      if(!tile){
+        tile=document.createElement('span');
+        tile.className='clock-tile';
+        tile.setAttribute('aria-hidden','true');
+        tile.append(document.createElement('span'));
+        clock.append(tile);
+      }
+      const display=tile.firstElementChild;
+      if(display.textContent===part)return;
+      tile.querySelector('.clock-flip')?.remove();
+      if(display.textContent&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        const flap=document.createElement('span');
+        flap.className='clock-flip';
+        flap.textContent=display.textContent;
+        flap.addEventListener('animationend',()=>flap.remove(),{once:true});
+        tile.append(flap);
+      }
+      display.textContent=part;
+    });
+  }
+  const date=now.toLocaleDateString(locale,{month:'long',day:'numeric',weekday:'long'});
+  if($('#date').textContent!==date)$('#date').textContent=date;
+}
 function calendar(){if(!$('#calendar'))return;const n=new Date(),d=new Date(n.getFullYear(),n.getMonth()+calendarOffset,1),l=language==='zh'?'zh-CN':'en-US';$('#month').textContent=d.toLocaleDateString(l,{year:'numeric',month:'short'});let out=(language==='zh'?['日','一','二','三','四','五','六']:['S','M','T','W','T','F','S']).map(x=>'<span class="weekday">'+x+'</span>').join('');for(let i=0;i<d.getDay();i++)out+='<span></span>';const count=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();for(let i=1;i<=count;i++)out+='<span class="'+(d.getFullYear()===n.getFullYear()&&d.getMonth()===n.getMonth()&&i===n.getDate()?'day-today':'')+'">'+i+'</span>';$('#calendar').innerHTML=out}
-function setupWidgets(){if(!$('#calendar'))return;tick();calendar();$('#prev').onclick=()=>{calendarOffset--;calendar()};$('#next').onclick=()=>{calendarOffset++;calendar()}}
+function shiftMonth(direction){
+  calendarOffset+=direction;
+  calendar();
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const grid=$('#calendar');
+  grid.getAnimations().forEach(animation=>animation.cancel());
+  grid.animate([
+    {opacity:.25,transform:'translateX('+(direction*16)+'px)'},
+    {opacity:1,transform:'translateX(0)'}
+  ],{duration:280,easing:'cubic-bezier(.2,.7,.25,1)'});
+}
+function setupWidgets(){
+  if(!$('#calendar'))return;
+  tick();
+  calendar();
+  $('#prev').onclick=()=>shiftMonth(-1);
+  $('#next').onclick=()=>shiftMonth(1);
+}
 setInterval(tick,1000);
 let language=localStorage.getItem('sjsj-lang')||'zh',theme=localStorage.getItem('sjsj-theme')||(matchMedia('(prefers-color-scheme:light)').matches?'light':'dark'),category='all',query='',url;
 const tr=(zh,en)=>language==='zh'?zh:en;
@@ -15,7 +64,7 @@ $('#theme').onclick=()=>{theme=theme==='dark'?'light':'dark';localStorage.setIte
 function projectCard(p){return '<a class="project-link" href="#/projects/'+p.id+'"><article class="project"><div class="project-cover">'+icon('moon')+'</div><h2 class="project-name">'+p.name+'</h2><p>'+tr('Minecraft 皮肤与 Lunar Client 饰品的交互式 3D 预览工具。','Interactive 3D preview for Minecraft skins and Lunar Client cosmetics.')+'</p><div class="tags">'+p.tags.map(t=>'<span class="tag">'+t+'</span>').join('')+'</div><div class="actions">'+tr('查看项目详情','View project')+' '+icon('right')+'</div></article></a>'}
 function activity(){return '<div class="timeline"><strong>2026.12.08</strong><p>'+tr('个人主页开始建设 · 冰银白视觉方案','Personal workspace initiated · Ice Silver design')+'</p><strong>2026.12.07</strong><p>'+tr('Lunar Viewer 项目开发与迭代','Lunar Viewer development and iteration')+'</p></div>'}
 function render(){const path=location.hash.slice(1)||'/';const tabs=[['/',tr('首页','Home'),'home'],['/projects',tr('项目','Projects'),'projects'],['/activity',tr('动态','Activity'),'activity'],['/about',tr('关于','About'),'about']];let active=tabs.findIndex(([p])=>path===p||(p!=='/'&&path.startsWith(p+'/')));active=Math.max(0,active);$('#nav').style.setProperty('--tab',active);if(!$('#nav .lens'))$('#nav').insertAdjacentHTML('afterbegin','<span class="lens" aria-hidden="true"></span>');$('#nav').querySelectorAll('a').forEach(a=>a.remove());$('#nav').insertAdjacentHTML('beforeend',tabs.map(([p,n,k],i)=>'<a href="#'+p+'" class="'+(i===active?'active':'')+'" '+(i===active?'aria-current="page"':'')+'>'+icon(k)+'<span>'+n+'</span></a>').join(''));let html='';
-if(path==='/'){html='<section class="hero glass"><div><div class="eyebrow">PERSONAL WORKSPACE / 01</div><h1>SJSJ48.</h1><p>'+tr('创造、探索、记录。','Create, explore, document.')+'</p><span class="tag">DESIGN / DEVELOPMENT</span></div><img class="avatar" src="avatar.jpg" width="256" height="256" alt="SJSJ48"></section>'+widgets()+'<div class="grid"><section class="glass panel"><div class="eyebrow">SELECTED WORK</div><h2>'+tr('精选项目','Featured project')+'</h2>'+projectCard(projects[0])+'</section><section class="glass panel"><div class="eyebrow">ACTIVITY LOG</div><h2>'+tr('最近动态','Recent activity')+'</h2>'+activity()+'<a class="pill" href="#/activity">'+tr('全部动态','View all')+' ↗</a></section></div>'}
+if(path==='/'){html='<section class="hero glass"><div><h1>SJSJ48.</h1><p>'+tr('创造、探索、记录。','Create, explore, document.')+'</p></div><img class="avatar" src="avatar.jpg" width="256" height="256" alt="SJSJ48"></section><div class="home-dashboard"><div class="grid"><section class="glass panel"><h2>'+tr('精选项目','Featured project')+'</h2>'+projectCard(projects[0])+'</section><section class="glass panel"><h2>'+tr('最近动态','Recent activity')+'</h2>'+activity()+'<a class="pill" href="#/activity">'+tr('全部动态','View all')+' ↗</a></section></div>'+widgets()+'</div>'}
 else if(path==='/projects'){html='<section class="glass panel page"><div class="eyebrow">PROJECT INDEX</div><h2>'+tr('所有项目','All projects')+'</h2><div class="filters"><button data-cat="all">'+tr('全部','All')+'</button><button data-cat="web">Web</button><button data-cat="design">'+tr('设计','Design')+'</button><input class="search" id="search" aria-label="Search" placeholder="'+tr('搜索项目','Search projects')+'"></div><div id="results"></div></section>'}
 else if(path==='/projects/lunar-viewer'){const p=projects[0];html='<section class="glass panel page"><a href="#/projects">'+icon('left')+' '+tr('返回项目','Back to projects')+'</a><div class="project-cover detail-cover">'+icon('moon')+'</div><div class="eyebrow">PROJECT / 01</div><h1 class="project-name detail-title">Lunar Viewer</h1><p>'+tr('通过玩家名称查询并预览 Minecraft 皮肤与 Lunar Client 饰品，探索个性化 3D 角色展示。','Look up players and explore their Minecraft skins and Lunar Client cosmetics in 3D.')+'</p><div class="tags">'+p.tags.map(t=>'<span class="tag">'+t+'</span>').join('')+'</div><div class="actions"><a class="pill" href="'+p.live+'" target="_blank" rel="noopener">'+icon('external')+tr('访问项目网站','Visit website')+'</a><a class="pill" href="'+p.source+'" target="_blank" rel="noopener">'+icon('code')+tr('查看源代码','View source')+'</a></div></section>'}
 else if(path==='/activity'){html='<section class="glass panel page"><div class="eyebrow">CHANGELOG</div><h2>'+tr('个人动态','Activity')+'</h2>'+activity()+'</section>'}
@@ -94,9 +143,9 @@ const tools = $('#quick-tools');
 const trigger = $('#quick-trigger');
 const toolsPanel = $('#quick-panel');
 const dialog = $('#tool-dialog');
-const toolSections = [island, $('#guest-panel'), $('#top-panel')];
+const toolSections = [island, $('#guest-panel')];
 const toolButtons = [$('#quick-music'), $('#quick-guest'), $('#quick-top')];
-const toolNames = [['音乐', 'Music'], ['留言', 'Guestbook'], ['页面导航', 'Page navigation']];
+const toolNames = [['音乐', 'Music'], ['留言', 'Guestbook'], ['回到顶部', 'Back to top']];
 let activeTool = 0;
 let drag;
 let suppressClick = false;
@@ -161,6 +210,11 @@ trigger.onclick = event => {
 };
 toolButtons.forEach((button, index) => {
   button.onclick = () => {
+    if(index===2){
+      toggleTools(false);
+      window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+      return;
+    }
     activeTool = index;
     toolSections.forEach((section, i) => { section.hidden = i !== index; });
     $('#tool-title').textContent = tr(...toolNames[index]);
@@ -168,7 +222,25 @@ toolButtons.forEach((button, index) => {
     dialog.showModal();
   };
 });
-$('#tool-close').onclick = () => dialog.close();
+async function closeTool(){
+  if(!dialog.open||dialog.classList.contains('tool-closing'))return;
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    dialog.classList.add('tool-closing');
+    const fade=dialog.animate([
+      {opacity:1,transform:'translateY(0) scale(1)'},
+      {opacity:0,transform:'translateY(10px) scale(.97)'}
+    ],{duration:190,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'});
+    await fade.finished.catch(()=>{});
+    dialog.close();
+    fade.cancel();
+    dialog.classList.remove('tool-closing');
+  }else dialog.close();
+}
+$('#tool-close').onclick = closeTool;
+dialog.addEventListener('cancel',event=>{
+  event.preventDefault();
+  closeTool();
+});
 dialog.addEventListener('close', () => {
   if (opened) expandMusic(false);
   trigger.focus();
@@ -176,12 +248,8 @@ dialog.addEventListener('close', () => {
 dialog.addEventListener('click', event => {
   if (event.target !== dialog) return;
   const r = dialog.getBoundingClientRect();
-  if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close();
+  if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) closeTool();
 });
-$('#scroll-top').onclick = () => {
-  dialog.close();
-  window.scrollTo({top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
-};
 document.addEventListener('click', event => {
   if (!tools.contains(event.target) && !toolsPanel.hidden) toggleTools(false);
 });
@@ -237,7 +305,6 @@ apply = function () {
   $('#guest-label').textContent = tr('留言内容', 'Your message');
   $('#guest-note').textContent = tr('留言保存在当前浏览器，刷新后仍可查看。', 'Messages stay in this browser and are available after reloading.');
   $('#guest-submit').textContent = tr('保存留言', 'Save message');
-  $('#scroll-top').textContent = tr('回到顶部 ↑', 'Back to top ↑');
 };
 apply();
 
