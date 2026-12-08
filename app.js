@@ -15,11 +15,11 @@ $('#theme').onclick=()=>{theme=theme==='dark'?'light':'dark';localStorage.setIte
 function projectCard(p){return '<a class="project-link" href="#/projects/'+p.id+'"><article class="project"><div class="project-cover">'+icon('moon')+'</div><h2 class="project-name">'+p.name+'</h2><p>'+tr('Minecraft 皮肤与 Lunar Client 饰品的交互式 3D 预览工具。','Interactive 3D preview for Minecraft skins and Lunar Client cosmetics.')+'</p><div class="tags">'+p.tags.map(t=>'<span class="tag">'+t+'</span>').join('')+'</div><div class="actions">'+tr('查看项目详情','View project')+' '+icon('right')+'</div></article></a>'}
 function activity(){return '<div class="timeline"><strong>2026.12.08</strong><p>'+tr('个人主页开始建设 · 冰银白视觉方案','Personal workspace initiated · Ice Silver design')+'</p><strong>2026.12.07</strong><p>'+tr('Lunar Viewer 项目开发与迭代','Lunar Viewer development and iteration')+'</p></div>'}
 function render(){const path=location.hash.slice(1)||'/';const tabs=[['/',tr('首页','Home'),'home'],['/projects',tr('项目','Projects'),'projects'],['/activity',tr('动态','Activity'),'activity'],['/about',tr('关于','About'),'about']];let active=tabs.findIndex(([p])=>path===p||(p!=='/'&&path.startsWith(p+'/')));active=Math.max(0,active);$('#nav').style.setProperty('--tab',active);if(!$('#nav .lens'))$('#nav').insertAdjacentHTML('afterbegin','<span class="lens" aria-hidden="true"></span>');$('#nav').querySelectorAll('a').forEach(a=>a.remove());$('#nav').insertAdjacentHTML('beforeend',tabs.map(([p,n,k],i)=>'<a href="#'+p+'" class="'+(i===active?'active':'')+'" '+(i===active?'aria-current="page"':'')+'>'+icon(k)+'<span>'+n+'</span></a>').join(''));let html='';
-if(path==='/'){html='<section class="hero glass"><div><div class="eyebrow">PERSONAL WORKSPACE / 01</div><h1>SJSJ48.</h1><p>'+tr('创造、探索、记录。','Create, explore, document.')+'</p><span class="tag">DESIGN / DEVELOPMENT</span></div><div class="avatar" aria-label="Placeholder avatar">S</div></section>'+widgets()+'<div class="grid"><section class="glass panel"><div class="eyebrow">SELECTED WORK</div><h2>'+tr('精选项目','Featured project')+'</h2>'+projectCard(projects[0])+'</section><section class="glass panel"><div class="eyebrow">ACTIVITY LOG</div><h2>'+tr('最近动态','Recent activity')+'</h2>'+activity()+'<a class="pill" href="#/activity">'+tr('全部动态','View all')+' ↗</a></section></div>'}
+if(path==='/'){html='<section class="hero glass"><div><div class="eyebrow">PERSONAL WORKSPACE / 01</div><h1>SJSJ48.</h1><p>'+tr('创造、探索、记录。','Create, explore, document.')+'</p><span class="tag">DESIGN / DEVELOPMENT</span></div><img class="avatar" src="avatar.jpg" width="256" height="256" alt="SJSJ48"></section>'+widgets()+'<div class="grid"><section class="glass panel"><div class="eyebrow">SELECTED WORK</div><h2>'+tr('精选项目','Featured project')+'</h2>'+projectCard(projects[0])+'</section><section class="glass panel"><div class="eyebrow">ACTIVITY LOG</div><h2>'+tr('最近动态','Recent activity')+'</h2>'+activity()+'<a class="pill" href="#/activity">'+tr('全部动态','View all')+' ↗</a></section></div>'}
 else if(path==='/projects'){html='<section class="glass panel page"><div class="eyebrow">PROJECT INDEX</div><h2>'+tr('所有项目','All projects')+'</h2><div class="filters"><button data-cat="all">'+tr('全部','All')+'</button><button data-cat="web">Web</button><button data-cat="design">'+tr('设计','Design')+'</button><input class="search" id="search" aria-label="Search" placeholder="'+tr('搜索项目','Search projects')+'"></div><div id="results"></div></section>'}
 else if(path==='/projects/lunar-viewer'){const p=projects[0];html='<section class="glass panel page"><a href="#/projects">'+icon('left')+' '+tr('返回项目','Back to projects')+'</a><div class="project-cover detail-cover">'+icon('moon')+'</div><div class="eyebrow">PROJECT / 01</div><h1 class="project-name detail-title">Lunar Viewer</h1><p>'+tr('通过玩家名称查询并预览 Minecraft 皮肤与 Lunar Client 饰品，探索个性化 3D 角色展示。','Look up players and explore their Minecraft skins and Lunar Client cosmetics in 3D.')+'</p><div class="tags">'+p.tags.map(t=>'<span class="tag">'+t+'</span>').join('')+'</div><div class="actions"><a class="pill" href="'+p.live+'" target="_blank" rel="noopener">'+icon('external')+tr('访问项目网站','Visit website')+'</a><a class="pill" href="'+p.source+'" target="_blank" rel="noopener">'+icon('code')+tr('查看源代码','View source')+'</a></div></section>'}
 else if(path==='/activity'){html='<section class="glass panel page"><div class="eyebrow">CHANGELOG</div><h2>'+tr('个人动态','Activity')+'</h2>'+activity()+'</section>'}
-else if(path==='/about'){html='<section class="glass panel page"><div class="avatar">S</div><h2>SJSJ48</h2><p>'+tr('一个记录创意与开发项目的个人空间。','A personal space for creative and development projects.')+'</p><a class="pill" href="https://github.com/sjsj48" target="_blank" rel="noopener">GitHub ↗</a></section>'}
+else if(path==='/about'){html='<section class="glass panel page"><img class="avatar" src="avatar.jpg" width="256" height="256" alt="SJSJ48"><h2>SJSJ48</h2><p>'+tr('一个记录创意与开发项目的个人空间。','A personal space for creative and development projects.')+'</p><a class="pill" href="https://github.com/sjsj48" target="_blank" rel="noopener">GitHub ↗</a></section>'}
 else{html='<section class="glass panel page"><h2>404</h2><a href="#/">Home</a></section>'}
 $('#view').innerHTML='<div class="view">'+html+'</div>';setupWidgets();if(path==='/projects'){const update=()=>{$('#results').innerHTML=projects.filter(p=>(category==='all'||p.category===category)&&[p.name,...p.tags].join(' ').toLowerCase().includes(query.toLowerCase())).map(projectCard).join('')||'<p>'+tr('暂无匹配项目','No matching projects')+'</p>';document.querySelectorAll('[data-cat]').forEach(b=>b.classList.toggle('active',b.dataset.cat===category))};$('#search').value=query;$('#search').oninput=e=>{query=e.target.value;update()};document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{category=b.dataset.cat;update()});update()}}
 window.addEventListener('hashchange',()=>{const update=()=>{render();window.scrollTo(0,0)};if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion:reduce)').matches)document.startViewTransition(update);else update()});document.addEventListener('pointermove',e=>document.querySelectorAll('.glass').forEach(c=>{let r=c.getBoundingClientRect();c.style.setProperty('--x',e.clientX-r.left+'px');c.style.setProperty('--y',e.clientY-r.top+'px')}));
@@ -93,63 +93,151 @@ audio.addEventListener('timeupdate',()=>{if(Number.isFinite(audio.currentTime))l
 const tools = $('#quick-tools');
 const trigger = $('#quick-trigger');
 const toolsPanel = $('#quick-panel');
-const musicButton = $('#quick-music');
-const guestButton = $('#quick-guest');
-const guestPanel = $('#guest-panel');
-const topButton = $('#quick-top');
+const dialog = $('#tool-dialog');
+const toolSections = [island, $('#guest-panel'), $('#top-panel')];
+const toolButtons = [$('#quick-music'), $('#quick-guest'), $('#quick-top')];
+const toolNames = [['音乐', 'Music'], ['留言', 'Guestbook'], ['页面导航', 'Page navigation']];
+let activeTool = 0;
+let drag;
+let suppressClick = false;
 
-function selectTool(button) {
-  if (button !== musicButton && opened) expandMusic(false);
-  island.hidden = button !== musicButton;
-  guestPanel.hidden = button !== guestButton;
-  musicButton.setAttribute('aria-expanded', String(button === musicButton));
-  guestButton.setAttribute('aria-expanded', String(button === guestButton));
+function updateDirection() {
+  const rect = trigger.getBoundingClientRect();
+  tools.dataset.direction = rect.top > innerHeight - rect.bottom ? 'up' : 'down';
+}
+
+function moveOrb(left, top) {
+  const edge = 8;
+  const maxLeft = Math.max(edge, innerWidth - trigger.offsetWidth - edge);
+  const maxTop = Math.max(edge, innerHeight - trigger.offsetHeight - edge);
+  tools.classList.add('orb-positioned');
+  tools.style.left = Math.min(maxLeft, Math.max(edge, left)) + 'px';
+  tools.style.top = Math.min(maxTop, Math.max(edge, top)) + 'px';
+  updateDirection();
 }
 
 function toggleTools(open) {
   if (!open && toolsPanel.contains(document.activeElement)) trigger.focus();
+  updateDirection();
   trigger.setAttribute('aria-expanded', String(open));
   toolsPanel.inert = !open;
   toolsPanel.hidden = !open;
-  if (!open) selectTool(null);
 }
 
-trigger.onclick = () => toggleTools(toolsPanel.hidden);
-musicButton.onclick = () => selectTool(island.hidden ? musicButton : null);
-guestButton.onclick = () => selectTool(guestPanel.hidden ? guestButton : null);
-topButton.onclick = () => {
+trigger.addEventListener('pointerdown', event => {
+  if (!event.isPrimary || event.button !== 0) return;
+  const rect = trigger.getBoundingClientRect();
+  drag = {id: event.pointerId, x: event.clientX, y: event.clientY, left: rect.left, top: rect.top, moved: false};
+  suppressClick = false;
+  trigger.setPointerCapture(event.pointerId);
+});
+trigger.addEventListener('pointermove', event => {
+  if (!drag || drag.id !== event.pointerId) return;
+  const dx = event.clientX - drag.x;
+  const dy = event.clientY - drag.y;
+  if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+  drag.moved = true;
+  tools.classList.add('orb-dragging');
+  moveOrb(drag.left + dx, drag.top + dy);
+});
+function endDrag(event) {
+  if (!drag || drag.id !== event.pointerId) return;
+  suppressClick = drag.moved;
+  drag = undefined;
+  tools.classList.remove('orb-dragging');
+}
+trigger.addEventListener('pointerup', endDrag);
+trigger.addEventListener('lostpointercapture', endDrag);
+window.addEventListener('resize', () => {
+  if (tools.style.left) moveOrb(parseFloat(tools.style.left), parseFloat(tools.style.top));
+  else updateDirection();
+});
+trigger.onclick = event => {
+  if (event.detail && suppressClick) {
+    suppressClick = false;
+    return;
+  }
+  toggleTools(toolsPanel.hidden);
+};
+toolButtons.forEach((button, index) => {
+  button.onclick = () => {
+    activeTool = index;
+    toolSections.forEach((section, i) => { section.hidden = i !== index; });
+    $('#tool-title').textContent = tr(...toolNames[index]);
+    toggleTools(false);
+    dialog.showModal();
+  };
+});
+$('#tool-close').onclick = () => dialog.close();
+dialog.addEventListener('close', () => {
+  if (opened) expandMusic(false);
+  trigger.focus();
+});
+dialog.addEventListener('click', event => {
+  if (event.target !== dialog) return;
+  const r = dialog.getBoundingClientRect();
+  if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close();
+});
+$('#scroll-top').onclick = () => {
+  dialog.close();
   window.scrollTo({top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
-  toggleTools(false);
 };
 document.addEventListener('click', event => {
   if (!tools.contains(event.target) && !toolsPanel.hidden) toggleTools(false);
 });
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && !toolsPanel.hidden && !opened) toggleTools(false);
-}, {capture: true});
+  if (event.key === 'Escape' && !toolsPanel.hidden) toggleTools(false);
+});
 
+const guestKey = 'sjsj-guestbook';
+let guestNotes = [];
+try {
+  const saved = JSON.parse(localStorage.getItem(guestKey) || '[]');
+  if (Array.isArray(saved)) guestNotes = saved.filter(note => typeof note === 'string');
+} catch {}
+function renderNotes() {
+  $('#guest-list').replaceChildren(...guestNotes.map(note => {
+    const entry = document.createElement('li');
+    entry.textContent = note;
+    return entry;
+  }));
+}
 $('#guest-form').addEventListener('submit', event => {
   event.preventDefault();
-  const message = $('#guest-message').value.trim();
+  const field = $('#guest-message');
+  const message = field.value.trim();
   if (!message) {
-    $('#guest-message').focus();
+    field.focus();
     return;
   }
-  const query = new URLSearchParams({title: '访客留言 / Guestbook', body: message});
-  window.open('https://github.com/sjsj48/sjsj48.github.io/issues/new?' + query, '_blank', 'noopener,noreferrer');
+  const next = [message, ...guestNotes];
+  try {
+    localStorage.setItem(guestKey, JSON.stringify(next));
+  } catch {
+    $('#guest-status').textContent = tr('保存失败，请检查浏览器存储设置。', 'Could not save. Check your browser storage settings.');
+    return;
+  }
+  guestNotes = next;
+  field.value = '';
+  $('#guest-status').textContent = tr('留言已保存。', 'Message saved.');
+  renderNotes();
 });
+renderNotes();
 
 const applySitePreferences = apply;
 apply = function () {
   applySitePreferences();
   trigger.setAttribute('aria-label', tr('更多功能', 'More tools'));
-  musicButton.textContent = tr('音乐', 'Music');
-  guestButton.textContent = tr('留言', 'Guestbook');
-  topButton.textContent = tr('回到顶部', 'Back to top');
+  toolButtons.forEach((button, i) => {
+    button.title = tr(...toolNames[i]);
+    button.setAttribute('aria-label', button.title);
+  });
+  $('#tool-title').textContent = tr(...toolNames[activeTool]);
+  $('#tool-close').setAttribute('aria-label', tr('关闭', 'Close'));
   $('#guest-label').textContent = tr('留言内容', 'Your message');
-  $('#guest-note').textContent = tr('在 GitHub 登录并确认后，留言会作为公开议题发布。', 'Sign in and confirm on GitHub to publish your message as a public issue.');
-  $('#guest-submit').textContent = tr('前往 GitHub 发布', 'Continue to GitHub');
-  $('#guest-link').textContent = tr('查看公开留言 ↗', 'Read public messages ↗');
+  $('#guest-note').textContent = tr('留言保存在当前浏览器，刷新后仍可查看。', 'Messages stay in this browser and are available after reloading.');
+  $('#guest-submit').textContent = tr('保存留言', 'Save message');
+  $('#scroll-top').textContent = tr('回到顶部 ↑', 'Back to top ↑');
 };
 apply();
 
