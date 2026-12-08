@@ -27,20 +27,21 @@ $('#pick').innerHTML=icon('music');$('#play').innerHTML=icon('play');const audio
 if(sessionStorage.getItem('sjsj-boot')||matchMedia('(prefers-reduced-motion:reduce)').matches){$('#boot').remove()}else{const lines=['> SJSJ48 SYSTEM INITIALIZING','> LOADING ICE SILVER INTERFACE','> WORKSPACE ONLINE'];lines.forEach((s,i)=>setTimeout(()=>{$('#bootlog').textContent+=s+'\n'},i*420));setTimeout(()=>{$('#boot').classList.add('done');sessionStorage.setItem('sjsj-boot','1');setTimeout(()=>$('#boot').remove(),550)},1500)}
 
 /* Local music library */
-const musicPanel=document.createElement('dialog');
-musicPanel.className='glass music-detail';
-musicPanel.innerHTML='<div class="music-head"><div class="music-art">'+icon('music')+'</div><div><strong>Space Walk (PIKASONIC Remix)</strong><small>HOYO-MiX · PIKASONIC</small></div><button id="music-close" aria-label="Close">×</button></div><div id="music-bars" aria-hidden="true"></div><div class="music-controls"><button id="music-toggle">'+icon('play')+'</button><label>Volume <input id="music-volume" type="range" min="0" max="1" step=".01"></label><label><input id="music-loop" type="checkbox"> Loop</label></div><button id="music-import">选择本地音乐 / Import music</button><p id="music-current"></p><details><summary>版权与授权 / Credits</summary><p>原曲 / Original: HOYO-MiX<br>Remix: PIKASONIC<br>Source: Honkai: Star Rail<br>授权状态 / License: 尚未获得明确授权 / Permission not confirmed.</p><p>仅支持用户本地导入播放，本站不托管此音频。版权归相关权利人所有。</p></details>';
-document.body.append(musicPanel);
+const expanded=document.createElement('section');
+expanded.className='island-expanded';
+expanded.id='music-details';
+expanded.inert=true;
+expanded.innerHTML='<div class="music-head"><div class="music-art">'+icon('music')+'</div><div><strong>Space Walk (PIKASONIC Remix)</strong><small>HOYO-MiX · PIKASONIC</small></div><button id="music-close" aria-label="Close">×</button></div><div id="music-bars" aria-hidden="true"></div><div class="music-controls"><button id="music-toggle">'+icon('play')+'</button><label>Volume <input id="music-volume" type="range" min="0" max="1" step=".01"></label><label><input id="music-loop" type="checkbox"> Loop</label></div><button id="music-import">选择本地音乐 / Import music</button><p id="music-current"></p><details><summary>版权与授权 / Credits</summary><p>原曲 / Original: HOYO-MiX<br>Remix: PIKASONIC<br>Source: Honkai: Star Rail<br>授权状态 / License: 尚未获得明确授权 / Permission not confirmed.</p><p>仅支持用户本地导入播放，本站不托管此音频。版权归相关权利人所有。</p></details>';
+$('.player').append(expanded);
 const musicInfo=document.createElement('button');musicInfo.innerHTML='ⓘ';musicInfo.setAttribute('aria-label','Music details');$('#pick').before(musicInfo);
-musicInfo.onclick=()=>musicPanel.showModal();$('#music-close').onclick=()=>musicPanel.close();$('#music-import').onclick=()=>$('#file').click();$('#music-toggle').onclick=()=>$('#play').click();
+$('#music-import').onclick=()=>$('#file').click();$('#music-toggle').onclick=()=>$('#play').click();
 const vol=$('#music-volume'), loop=$('#music-loop');audio.volume=Number(localStorage.getItem('sjsj-volume')??'.5');vol.value=audio.volume;audio.loop=localStorage.getItem('sjsj-loop')==='true';loop.checked=audio.loop;
 vol.oninput=()=>{audio.volume=Number(vol.value);localStorage.setItem('sjsj-volume',vol.value)};loop.onchange=()=>{audio.loop=loop.checked;localStorage.setItem('sjsj-loop',String(loop.checked))};
 let ctx,analyser,bins;const bars=$('#music-bars');for(let i=0;i<24;i++)bars.append(document.createElement('i'));
-function musicFrame(){if(!audio.paused&&analyser){analyser.getByteFrequencyData(bins);Array.from(bars.children).forEach((b,i)=>b.style.height=(5+bins[Math.floor(i*1.5)]/255*45)+'px')}else Array.from(bars.children).forEach(b=>b.style.height='5px');if(musicPanel.open)requestAnimationFrame(musicFrame)}
 
 audio.addEventListener('play',()=>{try{if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();analyser=ctx.createAnalyser();analyser.fftSize=256;bins=new Uint8Array(analyser.frequencyBinCount);ctx.createMediaElementSource(audio).connect(analyser);analyser.connect(ctx.destination)}ctx.resume().catch(()=>{})}catch(e){}$('#music-toggle').innerHTML=icon('pause')});
 audio.addEventListener('pause',()=>$('#music-toggle').innerHTML=icon('play'));
-$('#file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const known=/space.walk/i.test(f.name)&&/pikasonic/i.test(f.name);$('#music-current').textContent=f.name;document.querySelector('.music-head strong').textContent=known?'Space Walk (PIKASONIC Remix)':f.name;document.querySelector('.music-head small').textContent=known?'HOYO-MiX · PIKASONIC':'Local audio';document.querySelector('details').hidden=!known;if(known)$('#track').textContent='Space Walk · PIKASONIC';});
+$('#file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const known=/space.walk/i.test(f.name)&&/pikasonic/i.test(f.name);$('#music-current').textContent=f.name;document.querySelector('.music-head strong').textContent=known?'Space Walk (PIKASONIC Remix)':f.name;document.querySelector('.music-head small').textContent=known?'HOYO-MiX · PIKASONIC':'Local audio';expanded.querySelector('details').hidden=!known;if(known)$('#track').textContent='Space Walk · PIKASONIC';});
 
 /* Dynamic Island: same surface expands, no audio reload */
 const island=$('.player');island.classList.add('island');
@@ -48,19 +49,42 @@ const topRow=document.createElement('div');topRow.className='island-row';
 const art=document.createElement('button');art.className='island-art';art.setAttribute('aria-label','Expand music');art.innerHTML=icon('music');
 const wave=document.createElement('span');wave.className='island-wave';wave.setAttribute('aria-hidden','true');for(let i=0;i<5;i++)wave.append(document.createElement('i'));
 island.prepend(topRow);topRow.append(art,$('.track'),$('#play'),wave,musicInfo);
-const expanded=document.createElement('section');expanded.className='island-expanded';expanded.inert=true;
-expanded.append(...Array.from(musicPanel.children));island.append(expanded,$('#pick'));musicPanel.remove();$('#pick').hidden=true;
-let opened=false;function expandMusic(next){opened=next;island.classList.toggle('expanded',next);expanded.inert=!next;art.setAttribute('aria-expanded',String(next));musicInfo.setAttribute('aria-expanded',String(next));if(next)requestAnimationFrame(islandFrame)}
-art.onclick=()=>expandMusic(!opened);musicInfo.onclick=()=>expandMusic(!opened);$('#music-close').onclick=()=>expandMusic(false);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&opened)expandMusic(false)});
+
+$('#pick').hidden=true;
+let opened=false;
+let opener=art;
+for(const button of [art,musicInfo]){
+  button.setAttribute('aria-controls',expanded.id);
+  button.setAttribute('aria-expanded','false');
+  button.onclick=()=>{
+    if(!opened)opener=button;
+    expandMusic(!opened);
+  };
+}
+function expandMusic(next){
+  if(!next&&expanded.contains(document.activeElement))opener.focus();
+  opened=next;
+  island.classList.toggle('expanded',next);
+  expanded.inert=!next;
+  art.setAttribute('aria-expanded',String(next));
+  musicInfo.setAttribute('aria-expanded',String(next));
+  if(next)scheduleIslandFrame();
+}
+$('#music-close').onclick=()=>expandMusic(false);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&opened)expandMusic(false)});
 const timeRow=document.createElement('div');timeRow.className='music-times';timeRow.innerHTML='<span>0:00</span><span>0:00</span>';$('#music-bars').after(timeRow);
 function stamp(v){return Number.isFinite(v)?Math.floor(v/60)+':'+String(Math.floor(v%60)).padStart(2,'0'):'0:00'}
-audio.addEventListener('timeupdate',()=>{timeRow.firstChild.textContent=stamp(audio.currentTime);timeRow.lastChild.textContent=stamp(audio.duration)});
-function islandFrame(){if(analyser&&!audio.paused){analyser.getByteFrequencyData(bins);Array.from(bars.children).forEach((b,i)=>b.style.height=(5+bins[Math.floor(i*1.5)]/255*45)+'px');Array.from(wave.children).forEach((b,i)=>b.style.height=(4+bins[i*4+2]/255*17)+'px')}else{Array.from(wave.children).forEach(b=>b.style.height='4px');Array.from(bars.children).forEach(b=>b.style.height='5px')}if(opened||!audio.paused)requestAnimationFrame(islandFrame)}
-audio.addEventListener('play',()=>{island.classList.add('playing');requestAnimationFrame(islandFrame)});audio.addEventListener('pause',()=>island.classList.remove('playing'));
+function updateMusicTimes(){timeRow.firstChild.textContent=stamp(audio.currentTime);timeRow.lastChild.textContent=stamp(audio.duration)}
+audio.addEventListener('timeupdate',updateMusicTimes);
+audio.addEventListener('loadedmetadata',updateMusicTimes);
+let islandFrameId=0;
+function scheduleIslandFrame(){if(!islandFrameId)islandFrameId=requestAnimationFrame(islandFrame)}
+function islandFrame(){islandFrameId=0;if(analyser&&!audio.paused){analyser.getByteFrequencyData(bins);Array.from(bars.children).forEach((b,i)=>b.style.height=(5+bins[Math.floor(i*1.5)]/255*45)+'px');Array.from(wave.children).forEach((b,i)=>b.style.height=(4+bins[i*4+2]/255*17)+'px')}else{Array.from(wave.children).forEach(b=>b.style.height='4px');Array.from(bars.children).forEach(b=>b.style.height='5px')}if(!audio.paused)scheduleIslandFrame()}
+audio.addEventListener('play',()=>{island.classList.add('playing');scheduleIslandFrame()});audio.addEventListener('pause',()=>{island.classList.remove('playing');scheduleIslandFrame()});
 $('#track').textContent='Space Walk · PIKASONIC';$('#music-current').textContent='导入本地歌曲即可播放 / Import the local track to play.';
 const originalApply=apply;apply=function(){originalApply();if(!url)$('#track').textContent='Space Walk · PIKASONIC'};
 /* Persist local audio in IndexedDB; never upload it. */
 const musicDB=new Promise((resolve,reject)=>{const req=indexedDB.open('sjsj-music',1);req.onupgradeneeded=()=>req.result.createObjectStore('tracks');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
 musicDB.then(db=>{const req=db.transaction('tracks').objectStore('tracks').get('last');req.onsuccess=()=>{const f=req.result;if(!f||url)return;url=URL.createObjectURL(f);audio.src=url;const known=/space.walk/i.test(f.name)&&/pikasonic/i.test(f.name);$('#track').textContent=known?'Space Walk · PIKASONIC':f.name;$('.music-head strong').textContent=known?'Space Walk (PIKASONIC Remix)':f.name;$('.music-head small').textContent=known?'HOYO-MiX · PIKASONIC':'Local audio';$('.island-expanded details').hidden=!known;$('#music-current').textContent=f.name;audio.addEventListener('loadedmetadata',()=>{const p=Number(localStorage.getItem('sjsj-position')||0);if(p<audio.duration)audio.currentTime=p},{once:true})}}).catch(()=>{});
-$('#file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;localStorage.removeItem('sjsj-position');musicDB.then(db=>db.transaction('tracks','readwrite').objectStore('tracks').put(f,'last')).catch(()=>{})});
+$('#file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;localStorage.removeItem('sjsj-position');musicDB.then(db=>db.transaction('tracks','readwrite').objectStore('tracks').put(f,'last')).catch(()=>{});e.target.value=''});
 audio.addEventListener('timeupdate',()=>{if(Number.isFinite(audio.currentTime))localStorage.setItem('sjsj-position',String(audio.currentTime))});
