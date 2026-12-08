@@ -132,27 +132,49 @@ function activity(){return '<div class="timeline"><strong>2026.12.08</strong><p>
 const albumCaptions=['边打歌边哭 空悲切','音游痴的steam游戏墙belike','嗯对其实是个MC十年牢玩家','哦对的对的AI娘可爱捏','依旧展示我的65绯绯狐'];
 let albumTimer;
 function albumMarkup(){
-  return '<section class="glass panel page profile-album"><header class="album-heading"><h2>'+tr('个人相册','Photo album')+'</h2><div class="album-controls"><button type="button" id="album-prev" aria-label="'+tr('上一张','Previous photo')+'">'+icon('left')+'</button><button type="button" id="album-next" aria-label="'+tr('下一张','Next photo')+'">'+icon('right')+'</button></div></header><div id="album-track" class="album-track" tabindex="0" aria-label="'+tr('照片轮播','Photo carousel')+'">'+albumCaptions.map((caption,i)=>'<figure><img src="gallery/photo-'+(i+1)+'.jpg" alt="'+caption+'" loading="'+(i===0?'eager':'lazy')+'" decoding="async"><figcaption>'+caption+'</figcaption></figure>').join('')+'</div></section>';
+  return '<section class="photo-book"><h2>'+tr('个人相册','Photo album')+'</h2><div class="photo-grid">'+albumCaptions.map((caption,i)=>
+    '<button type="button" class="glass photo-card" data-photo="'+i+'"><img src="gallery/photo-'+(i+1)+'.jpg" alt="" decoding="async"><span>'+caption+icon('external')+'</span></button>'
+  ).join('')+'</div><dialog class="glass viewer" aria-label="'+tr('查看照片','Photo viewer')+'"><button class="viewer-close" aria-label="'+tr('关闭','Close')+'">×</button><img alt=""><div class="viewer-caption"></div><div class="viewer-tools"><button id="album-prev" aria-label="'+tr('上一张','Previous')+'">'+icon('left')+'</button><button id="album-auto"></button><button id="album-next" aria-label="'+tr('下一张','Next')+'">'+icon('right')+'</button></div></dialog></section>';
 }
 function setupAlbum(){
   clearInterval(albumTimer);
-  const track=$('#album-track');
-  if(!track)return;
-  const slides=[...track.children];
-  let index=0;
+  const viewer=$('.viewer');
+  if(!viewer)return;
+  const image=viewer.querySelector('img');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const go=step=>{
-    index=(index+step+slides.length)%slides.length;
-    track.scrollTo({left:slides[index].offsetLeft,behavior:reduced.matches?'instant':'smooth'});
-  };
-  $('#album-prev').onclick=()=>go(-1);
-  $('#album-next').onclick=()=>go(1);
-  track.addEventListener('scrollend',()=>{
-    index=slides.reduce((best,slide,i)=>Math.abs(slide.offsetLeft-track.scrollLeft)<Math.abs(slides[best].offsetLeft-track.scrollLeft)?i:best,0);
+  let current=0;
+  let startX;
+  function show(index){
+    current=(index+albumCaptions.length)%albumCaptions.length;
+    image.src='gallery/photo-'+(current+1)+'.jpg';
+    image.alt=albumCaptions[current];
+    viewer.querySelector('.viewer-caption').textContent=albumCaptions[current];
+    if(!reduced.matches)image.animate([{opacity:.35,transform:'scale(.985)'},{opacity:1,transform:'none'}],{duration:260});
+  }
+  function play(enabled){
+    clearInterval(albumTimer);
+    albumTimer=enabled?setInterval(()=>show(current+1),6500):null;
+    $('#album-auto').textContent=enabled?tr('暂停轮播','Pause slideshow'):tr('自动轮播','Slideshow');
+  }
+  document.querySelectorAll('[data-photo]').forEach(button=>button.onclick=()=>{
+    show(Number(button.dataset.photo));
+    play(false);
+    viewer.showModal();
   });
-  albumTimer=setInterval(()=>{
-    if(!reduced.matches&&!document.hidden&&!track.closest('.profile-album').matches(':hover, :focus-within'))go(1);
-  },6500);
+  $('.viewer-close').onclick=()=>viewer.close();
+  viewer.onclose=()=>clearInterval(albumTimer);
+  $('#album-auto').onclick=()=>play(!albumTimer);
+  $('#album-prev').onclick=()=>show(current-1);
+  $('#album-next').onclick=()=>show(current+1);
+  viewer.onkeydown=e=>{
+    if(e.key==='ArrowLeft')show(current-1);
+    if(e.key==='ArrowRight')show(current+1);
+  };
+  image.ontouchstart=e=>{startX=e.touches[0].clientX;};
+  image.ontouchend=e=>{
+    const delta=e.changedTouches[0].clientX-startX;
+    if(Math.abs(delta)>48)show(current-Math.sign(delta));
+  };
 }
 function landing(){
   return `<section class="welcome">
@@ -185,13 +207,34 @@ else if(path==='/projects'){html='<section class="glass panel page"><div class="
 else if(path==='/projects/lunar-viewer'){const p=projects[0];html='<section class="glass panel page"><a href="#/projects">'+icon('left')+' '+tr('返回项目','Back to projects')+'</a><div class="project-cover detail-cover">'+icon('moon')+'</div><div class="eyebrow">PROJECT / 01</div><h1 class="project-name detail-title">Lunar Viewer</h1><p>'+tr('通过玩家名称查询并预览 Minecraft 皮肤与 Lunar Client 饰品，探索个性化 3D 角色展示。','Look up players and explore their Minecraft skins and Lunar Client cosmetics in 3D.')+'</p><div class="tags">'+p.tags.map(t=>'<span class="tag">'+t+'</span>').join('')+'</div><div class="actions"><a class="pill" href="'+p.live+'" target="_blank" rel="noopener">'+icon('external')+tr('访问项目网站','Visit website')+'</a><a class="pill" href="'+p.source+'" target="_blank" rel="noopener">'+icon('code')+tr('查看源代码','View source')+'</a></div></section>'}
 else if(path==='/activity'){html='<section class="glass panel page"><div class="eyebrow">CHANGELOG</div><h2>'+tr('个人动态','Activity')+'</h2>'+activity()+'</section>'}
 else if(path==='/guestbook'){
-  html='<section class="glass panel page"><h2>'+tr('留言墙','Guestbook')+'</h2><p>'+tr('这里显示保存在当前浏览器的留言。','This wall shows messages saved in this browser.')+'</p><div id="guest-stream" class="guest-stream" aria-hidden="true"></div><button id="wall-write" type="button">'+tr('写留言','Write a message')+'</button><ol id="wall-list" class="guest-list wall-list"></ol></section>';
+  html='<section class="glass panel page message-wall"><h2>'+tr('留言墙','Guestbook')+'</h2><p>'+tr('这里显示保存在当前浏览器的留言。','This wall shows messages saved in this browser.')+'</p><div id="guest-stream" class="guest-stream" aria-hidden="true"></div><button id="wall-write" type="button">'+tr('写留言','Write a message')+'</button><ol id="wall-list" class="guest-list wall-list"></ol></section>';
 }
 else if(path==='/album')html=albumMarkup();
 else if(path==='/about'){html='<section class="glass panel page"><img class="avatar" src="avatar.jpg" width="256" height="256" alt="'+siteName()+'"><h2>'+siteName()+'</h2><p>'+tr('一个记录创意与开发项目的个人空间。','A personal space for creative and development projects.')+'</p><div class="profile-links">'+profileLinks.map(([name,href,en])=>'<a class="pill" href="'+href+'" target="_blank" rel="noopener noreferrer">'+tr(name,en||name)+' '+icon('external')+'</a>').join('')+'</div></section>'}
 else{html='<section class="glass panel page"><h2>404</h2><a href="#/">Home</a></section>'}
 $('#view').innerHTML='<div class="view">'+html+'</div>';setupAlbum();document.dispatchEvent(new Event('viewrender'));if(path==='/projects'){const update=()=>{$('#results').innerHTML=projects.filter(p=>(category==='all'||p.category===category)&&[p.name,...p.tags].join(' ').toLowerCase().includes(query.toLowerCase())).map(projectCard).join('')||'<p>'+tr('暂无匹配项目','No matching projects')+'</p>';document.querySelectorAll('[data-cat]').forEach(b=>b.classList.toggle('active',b.dataset.cat===category))};$('#search').value=query;$('#search').oninput=e=>{query=e.target.value;update()};document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{category=b.dataset.cat;update()});update()}}
-window.addEventListener('hashchange',()=>{const update=()=>{render();$('.site-scroll').scrollTo(0,0)};if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion:reduce)').matches)document.startViewTransition(update);else update()});document.addEventListener('pointermove',e=>document.querySelectorAll('.glass').forEach(c=>{let r=c.getBoundingClientRect();c.style.setProperty('--x',e.clientX-r.left+'px');c.style.setProperty('--y',e.clientY-r.top+'px')}));
+window.addEventListener('hashchange',()=>{
+  const previous=$('#nav [aria-current]');
+  const links=[...$('#nav a')];
+  const next=links.find(link=>link.hash===location.hash);
+  document.documentElement.dataset.turn=links.indexOf(next)<links.indexOf(previous)?'back':'forward';
+  const update=()=>{render();$('.site-scroll').scrollTo(0,0);};
+  if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion:reduce)').matches)document.startViewTransition(update);
+  else update();
+});
+let litCard;
+document.addEventListener('pointermove',event=>{
+  const card=event.target.closest('.glass');
+  if(litCard&&litCard!==card){
+    litCard.style.removeProperty('--x');
+    litCard.style.removeProperty('--y');
+  }
+  litCard=card;
+  if(!card)return;
+  const rect=card.getBoundingClientRect();
+  card.style.setProperty('--x',event.clientX-rect.left+'px');
+  card.style.setProperty('--y',event.clientY-rect.top+'px');
+});
 $('#pick').innerHTML=icon('music');$('#play').innerHTML=icon('play');const audio=$('#audio');$('#pick').onclick=()=>$('#file').click();$('#file').onchange=e=>{let f=e.target.files[0];if(!f)return;audio.pause();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);audio.src=url;$('#track').textContent=f.name;audio.play().catch(()=>{})};$('#play').onclick=()=>{clearAutoplayFallback();if(ctx?.state==='suspended')ctx.resume().catch(()=>{});if(!audio.getAttribute('src')){$('#file').click();return}audio.paused?audio.play().catch(()=>{}):audio.pause()};audio.onplay=()=>$('#play').innerHTML=icon('pause');audio.onpause=()=>$('#play').innerHTML=icon('play');audio.ontimeupdate=()=>{if(Number.isFinite(audio.duration)&&audio.duration>0)$('#seek').value=100*audio.currentTime/audio.duration};$('#seek').oninput=e=>{if(Number.isFinite(audio.duration))audio.currentTime=audio.duration*e.target.value/100};audio.onerror=()=>{$('#track').textContent=tr('无法播放此音频','Unable to play this audio')};apply();
 if(sessionStorage.getItem('sjsj-boot')||matchMedia('(prefers-reduced-motion:reduce)').matches){$('#boot').remove()}else{const lines=['$ terminal --init '+siteName(),'[boot] 个人终端正在启动…','[ ok ] workspace.ready = true'];lines.forEach((s,i)=>setTimeout(()=>{$('#bootlog').textContent+=s+'\n'},i*420));setTimeout(()=>{$('#boot').classList.add('done');sessionStorage.setItem('sjsj-boot','1');setTimeout(()=>$('#boot').remove(),550)},1500)}
 
@@ -200,47 +243,25 @@ const expanded=document.createElement('section');
 expanded.className='island-expanded';
 expanded.id='music-details';
 expanded.inert=true;
-expanded.innerHTML='<div class="music-head"><div class="music-art">'+icon('music')+'</div><div><strong>Space Walk (PIKASONIC Remix)</strong><small>HOYO-MiX · PIKASONIC</small></div><button id="music-close" aria-label="Close">×</button></div><div class="music-controls"><button id="music-toggle">'+icon('play')+'</button><label>Volume <input id="music-volume" type="range" min="0" max="1" step=".01"></label><label><input id="music-loop" type="checkbox"> Loop</label></div><button id="music-default" type="button">内置曲目 / Featured track</button> <button id="music-import">选择本地音乐 / Import music</button><p id="music-current"></p><details><summary>版权与授权 / Credits</summary><p>原曲 / Original: HOYO-MiX<br>Remix: PIKASONIC<br>Source: Honkai: Star Rail<br>授权状态 / License: 尚未获得明确授权 / Permission not confirmed.</p><p>本站内置试听，也支持用户导入本地音乐。版权归相关权利人所有。</p></details>';
+expanded.innerHTML='<div class="music-head"><div class="music-art">'+icon('music')+'</div><div><strong>Space Walk (PIKASONIC Remix)</strong><small>HOYO-MiX · PIKASONIC</small></div></div><div class="music-controls"><label>Volume <input id="music-volume" type="range" min="0" max="1" step=".01"></label><label><input id="music-loop" type="checkbox"> Loop</label></div><button id="music-default" type="button">内置曲目 / Featured track</button> <button id="music-import">选择本地音乐 / Import music</button><p id="music-current"></p><details><summary>版权与授权 / Credits</summary><p>原曲 / Original: HOYO-MiX<br>Remix: PIKASONIC<br>Source: Honkai: Star Rail<br>授权状态 / License: 尚未获得明确授权 / Permission not confirmed.</p><p>本站内置试听，也支持用户导入本地音乐。版权归相关权利人所有。</p></details>';
 $('.player').append(expanded);
-const musicInfo=document.createElement('button');musicInfo.innerHTML='ⓘ';musicInfo.setAttribute('aria-label','Music details');$('#pick').before(musicInfo);
-$('#music-import').onclick=()=>$('#file').click();$('#music-toggle').onclick=()=>$('#play').click();
+$('#music-import').onclick=()=>$('#file').click();
 const vol=$('#music-volume'), loop=$('#music-loop');audio.volume=Number(localStorage.getItem('sjsj-volume')??'.5');vol.value=audio.volume;audio.loop=localStorage.getItem('sjsj-loop-preference')!=='false';loop.checked=audio.loop;
 vol.oninput=()=>{audio.volume=Number(vol.value);localStorage.setItem('sjsj-volume',vol.value)};loop.onchange=()=>{audio.loop=loop.checked;localStorage.setItem('sjsj-loop-preference',String(loop.checked))};
 let ctx,analyser,bins;const bars=$('#dock-bars');for(let i=0;i<40;i++)bars.append(document.createElement('i'));
 
-audio.addEventListener('play',()=>{try{if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();analyser=ctx.createAnalyser();analyser.fftSize=256;bins=new Uint8Array(analyser.frequencyBinCount);ctx.createMediaElementSource(audio).connect(analyser);analyser.connect(ctx.destination)}ctx.resume().catch(()=>{})}catch(e){}$('#music-toggle').innerHTML=icon('pause')});
-audio.addEventListener('pause',()=>$('#music-toggle').innerHTML=icon('play'));
+audio.addEventListener('play',()=>{try{if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();analyser=ctx.createAnalyser();analyser.fftSize=256;bins=new Uint8Array(analyser.frequencyBinCount);ctx.createMediaElementSource(audio).connect(analyser);analyser.connect(ctx.destination)}ctx.resume().catch(()=>{})}catch(e){}});
+
 $('#file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const known=/space.walk/i.test(f.name)&&/pikasonic/i.test(f.name);$('#music-current').textContent=f.name;document.querySelector('.music-head strong').textContent=known?'Space Walk (PIKASONIC Remix)':f.name;document.querySelector('.music-head small').textContent=known?'HOYO-MiX · PIKASONIC':'Local audio';expanded.querySelector('details').hidden=!known;if(known)$('#track').textContent='Space Walk · PIKASONIC';});
 
-/* Dynamic Island: same surface expands, no audio reload */
-const island=$('.player');island.classList.add('island');
-const topRow=document.createElement('div');topRow.className='island-row';
-const art=document.createElement('button');art.className='island-art';art.setAttribute('aria-label','Expand music');art.innerHTML=icon('music');
-island.prepend(topRow);topRow.append(art,$('.track'),$('#play'),musicInfo);
-
+const island=$('.player');
+island.classList.add('island','expanded');
+expanded.inert=false;
 $('#pick').hidden=true;
-let opened=false;
-let opener=art;
-for(const button of [art,musicInfo]){
-  button.setAttribute('aria-controls',expanded.id);
-  button.setAttribute('aria-expanded','false');
-  button.onclick=()=>{
-    if(!opened)opener=button;
-    expandMusic(!opened);
-  };
-}
-function expandMusic(next){
-  if(!next&&expanded.contains(document.activeElement))opener.focus();
-  opened=next;
-  island.classList.toggle('expanded',next);
-  expanded.inert=!next;
-  art.setAttribute('aria-expanded',String(next));
-  musicInfo.setAttribute('aria-expanded',String(next));
-  if(next)scheduleIslandFrame();
-}
-$('#music-close').onclick=()=>expandMusic(false);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&opened)expandMusic(false)});
-const timeRow=document.createElement('div');timeRow.className='music-times';timeRow.innerHTML='<span>0:00</span><span>0:00</span>';$('.music-head').after(timeRow);
+$('.music-head').after($('#seek'));
+$('.track').hidden=true;
+$('.music-controls').prepend($('#play'));
+const timeRow=document.createElement('div');timeRow.className='music-times';timeRow.innerHTML='<span>0:00</span><span>0:00</span>';$('#seek').after(timeRow);
 function stamp(v){return Number.isFinite(v)?Math.floor(v/60)+':'+String(Math.floor(v%60)).padStart(2,'0'):'0:00'}
 function updateMusicTimes(){timeRow.firstChild.textContent=stamp(audio.currentTime);timeRow.lastChild.textContent=stamp(audio.duration)}
 audio.addEventListener('timeupdate',updateMusicTimes);
@@ -381,7 +402,7 @@ dialog.addEventListener('cancel',event=>{
   closeTool();
 });
 dialog.addEventListener('close', () => {
-  if (opened) expandMusic(false);
+
   trigger.focus();
 });
 dialog.addEventListener('click', event => {
@@ -410,7 +431,7 @@ function renderWall(){
   stream.replaceChildren();
   if(!guestNotes.length){
     const empty=document.createElement('p');
-    empty.textContent=tr('还没有留言。','No messages yet.');
+    empty.textContent=tr('写下第一条留言，让它从这里飘过。','Write the first message to see it drift across the wall.');
     stream.append(empty);
     return;
   }
@@ -477,6 +498,10 @@ apply = function () {
   });
   $('#tool-title').textContent = tr(...toolNames[activeTool]);
   $('#tool-close').setAttribute('aria-label', tr('关闭', 'Close'));
+  $('#music-default').textContent=tr('内置曲目','Featured track');
+  $('#music-import').textContent=tr('导入音乐','Import music');
+  $('#music-volume').parentElement.firstChild.textContent=tr('音量 ','Volume ');
+  $('#music-loop').parentElement.lastChild.textContent=tr(' 循环',' Loop');
   $('#guest-name-label').textContent=tr('怎么称呼你？','What should we call you?');
   $('#guest-wall-link').textContent=tr('打开留言墙 ↗','Open guestbook wall ↗');
   $('#guest-label').textContent = tr('留言内容', 'Your message');
@@ -535,7 +560,7 @@ function clearAutoplayFallback(){
 function resumeFromInteraction(event){
   if(!event.isTrusted)return;
   if(event.type==='keydown'&&!['Enter',' ','Tab'].includes(event.key))return;
-  if(event.target instanceof Element&&event.target.closest('#dock-audio-toggle,#play,#music-toggle,#music-import,#file'))return;
+  if(event.target instanceof Element&&event.target.closest('#dock-audio-toggle,#play,#music-import,#file'))return;
   clearAutoplayFallback();
   if(ctx?.state==='suspended')ctx.resume().catch(()=>{});
   if(audio.paused)audio.play().catch(()=>{});
