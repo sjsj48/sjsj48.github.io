@@ -215,12 +215,19 @@ else{html='<section class="glass panel page"><h2>404</h2><a href="#/">Home</a></
 $('#view').innerHTML='<div class="view">'+html+'</div>';setupAlbum();document.dispatchEvent(new Event('viewrender'));if(path==='/projects'){const update=()=>{$('#results').innerHTML=projects.filter(p=>(category==='all'||p.category===category)&&[p.name,...p.tags].join(' ').toLowerCase().includes(query.toLowerCase())).map(projectCard).join('')||'<p>'+tr('暂无匹配项目','No matching projects')+'</p>';document.querySelectorAll('[data-cat]').forEach(b=>b.classList.toggle('active',b.dataset.cat===category))};$('#search').value=query;$('#search').oninput=e=>{query=e.target.value;update()};document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{category=b.dataset.cat;update()});update()}}
 window.addEventListener('hashchange',()=>{
   const previous=$('#nav [aria-current]');
-  const links=[...$('#nav a')];
+  const links=Array.from(document.querySelectorAll('#nav a'));
   const next=links.find(link=>link.hash===location.hash);
-  document.documentElement.dataset.turn=links.indexOf(next)<links.indexOf(previous)?'back':'forward';
-  const update=()=>{render();$('.site-scroll').scrollTo(0,0);};
-  if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion:reduce)').matches)document.startViewTransition(update);
-  else update();
+  const backward=next&&links.indexOf(next)<links.indexOf(previous);
+  render();
+  $('.site-scroll').scrollTo(0,0);
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const page=$('#view .view');
+  const direction=backward?-1:1;
+  page.style.transformOrigin=backward?'right center':'left center';
+  page.animate?.([
+    {opacity:.4,transform:'perspective(1700px) rotateY('+direction*9+'deg) translateX('+direction*3+'%)'},
+    {opacity:1,transform:'none'}
+  ],{duration:380,easing:'cubic-bezier(.2,.72,.22,1)'});
 });
 let litCard;
 document.addEventListener('pointermove',event=>{
