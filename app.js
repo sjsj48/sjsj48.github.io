@@ -1,8 +1,10 @@
 const $=s=>document.querySelector(s);
 const shapes={home:'<path d="M3 10 12 3l9 7v9a2 2 0 0 1-2 2h-4v-6a3 3 0 0 0-6 0v6H5a2 2 0 0 1-2-2z"/>',projects:'<rect x="3" y="3" width="7" height="7" rx="2.3"/><rect x="14" y="3" width="7" height="7" rx="2.3"/><rect x="3" y="14" width="7" height="7" rx="2.3"/><rect x="14" y="14" width="7" height="7" rx="2.3"/>',activity:'<path d="M3 12h4l3-7 4 14 3-7h4"/>',about:'<circle cx="12" cy="7" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',moon:'<path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z"/><path d="m17 2 1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',language:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-5 5-5 13 0 18m0-18c5 5 5 13 0 18"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="4"/><path d="M7 3v4m10-4v4M3 10h18m-13 4h1m6 0h1m-8 3h1"/>',left:'<path d="m15 5-7 7 7 7"/>',right:'<path d="m9 5 7 7-7 7"/>',external:'<path d="M13 4h7v7m0-7-9 9M20 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h4"/>',album:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 17 5-5 4 4 3-3 4 4"/>',code:'<rect x="3" y="4" width="18" height="16" rx="4"/><path d="m7 9 3 3-3 3m6 0h4"/>',music:'<path d="M10 18V5l10-2v13M10 8l10-2"/><ellipse cx="6.5" cy="18" rx="3.5" ry="2.5"/><ellipse cx="16.5" cy="16" rx="3.5" ry="2.5"/>',play:'<path d="m9 5 11 7-11 7z" fill="currentColor" stroke="none"/>',pause:'<path d="M9 5v14m6-14v14" stroke-width="4"/>'};
 const icon=k=>'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">'+shapes[k]+'</svg>';
-let calendarOffset=0;
-function widgets(){return '<div class="widgets"><section class="glass widget"><div class="widget-head">'+tr('本地时间','Local time')+icon('clock')+'</div><div class="clock-time" id="clock"></div><p id="date"></p></section><section class="glass widget"><div class="widget-head"><span id="month"></span><div class="calendar-controls"><button id="prev" aria-label="Previous month">'+icon('left')+'</button><button id="next" aria-label="Next month">'+icon('right')+'</button></div></div><div class="calendar-grid" id="calendar"></div><div class="countdowns" id="countdowns" aria-label="'+tr('节日倒数','Holiday countdowns')+'"></div></section></div>'}
+let calendarOffset=0,calendarOpen=false;
+function widgets(){
+  return '<section class="glass widget home-time"><div class="widget-head">'+tr('本地时间','Local time')+icon('clock')+'</div><div class="clock-time" id="clock"></div><p id="date"></p><details class="home-calendar"'+(calendarOpen?' open':'')+'><summary>'+tr('日历与节日倒数','Calendar and countdowns')+'</summary><div class="widget-head"><span id="month"></span><div class="calendar-controls"><button id="prev" aria-label="'+tr('上个月','Previous month')+'">'+icon('left')+'</button><button id="next" aria-label="'+tr('下个月','Next month')+'">'+icon('right')+'</button></div></div><div class="calendar-grid" id="calendar"></div><div class="countdowns" id="countdowns"></div></details></section>';
+}
 function tick(){
   const clock=$('#clock');
   if(!clock)return;
@@ -113,6 +115,7 @@ function setupWidgets(){
   if(!$('#calendar'))return;
   tick();
   calendar();
+  $('.home-calendar').ontoggle=event=>{calendarOpen=event.currentTarget.open;};
   $('#prev').onclick=()=>shiftMonth(-1);
   $('#next').onclick=()=>shiftMonth(1);
 }
@@ -151,8 +154,21 @@ function setupAlbum(){
     if(!reduced.matches&&!document.hidden&&!track.closest('.profile-album').matches(':hover, :focus-within'))go(1);
   },6500);
 }
+let homeObserver;
+function setupHomeReveal(){
+  homeObserver?.disconnect();
+  if(!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  homeObserver=new IntersectionObserver(entries=>{
+    for(const entry of entries){
+      if(!entry.isIntersecting)continue;
+      entry.target.firstElementChild.animate([{opacity:.25,transform:'translateY(24px)'},{opacity:1,transform:'translateY(0)'}],{duration:480,easing:'cubic-bezier(.2,.7,.25,1)'});
+      homeObserver.unobserve(entry.target);
+    }
+  },{root:$('.site-scroll'),threshold:.24});
+  document.querySelectorAll('.home-reveal').forEach(section=>homeObserver.observe(section));
+}
 function render(){const path=location.hash.slice(1)||'/';const tabs=[['/',tr('首页','Home'),'home'],['/projects',tr('项目','Projects'),'projects'],['/activity',tr('动态','Activity'),'activity'],['/about',tr('关于','About'),'about']];let active=tabs.findIndex(([p])=>path===p||(p!=='/'&&path.startsWith(p+'/')));active=Math.max(0,active);$('#nav').style.setProperty('--tab',active);if(!$('#nav .lens'))$('#nav').insertAdjacentHTML('afterbegin','<span class="lens" aria-hidden="true"></span>');$('#nav').querySelectorAll('a').forEach(a=>a.remove());$('#nav').insertAdjacentHTML('beforeend',tabs.map(([p,n,k],i)=>'<a href="#'+p+'" class="'+(i===active?'active':'')+'" '+(i===active?'aria-current="page"':'')+'>'+icon(k)+'<span>'+n+'</span></a>').join(''));let html='';
-if(path==='/'){html='<section class="hero glass"><div><h1>'+siteName()+'</h1><p>'+tr('创造、探索、记录。','Create, explore, document.')+'</p></div><img class="avatar" src="avatar.jpg" width="256" height="256" alt="'+siteName()+'"></section><div class="home-dashboard"><div class="grid"><section class="glass panel"><h2>'+tr('精选项目','Featured project')+'</h2>'+projectCard(projects[0])+'</section><section class="glass panel"><h2>'+tr('最近动态','Recent activity')+'</h2>'+activity()+'<a class="pill" href="#/activity">'+tr('全部动态','View all')+' ↗</a></section></div>'+widgets()+'</div>'}
+if(path==='/'){html='<section class="home-screen home-intro"><div class="hero glass"><div><h1>'+siteName()+'</h1><p>'+tr('创造、探索、记录。','Create, explore, document.')+'</p></div><img class="avatar" src="avatar.jpg" width="256" height="256" alt="'+siteName()+'"></div>'+widgets()+'</section><section class="home-screen home-reveal"><div class="glass panel"><h2>'+tr('精选项目','Featured project')+'</h2>'+projectCard(projects[0])+'</div></section><section class="home-screen home-reveal"><div class="glass panel"><h2>'+tr('最近动态','Recent activity')+'</h2>'+activity()+'<a class="pill" href="#/activity">'+tr('全部动态','View all')+' ↗</a></div></section>'}
 else if(path==='/projects'){html='<section class="glass panel page"><div class="eyebrow">PROJECT INDEX</div><h2>'+tr('所有项目','All projects')+'</h2><div class="filters"><button data-cat="all">'+tr('全部','All')+'</button><button data-cat="web">Web</button><button data-cat="design">'+tr('设计','Design')+'</button><input class="search" id="search" aria-label="Search" placeholder="'+tr('搜索项目','Search projects')+'"></div><div id="results"></div></section>'}
 else if(path==='/projects/lunar-viewer'){const p=projects[0];html='<section class="glass panel page"><a href="#/projects">'+icon('left')+' '+tr('返回项目','Back to projects')+'</a><div class="project-cover detail-cover">'+icon('moon')+'</div><div class="eyebrow">PROJECT / 01</div><h1 class="project-name detail-title">Lunar Viewer</h1><p>'+tr('通过玩家名称查询并预览 Minecraft 皮肤与 Lunar Client 饰品，探索个性化 3D 角色展示。','Look up players and explore their Minecraft skins and Lunar Client cosmetics in 3D.')+'</p><div class="tags">'+p.tags.map(t=>'<span class="tag">'+t+'</span>').join('')+'</div><div class="actions"><a class="pill" href="'+p.live+'" target="_blank" rel="noopener">'+icon('external')+tr('访问项目网站','Visit website')+'</a><a class="pill" href="'+p.source+'" target="_blank" rel="noopener">'+icon('code')+tr('查看源代码','View source')+'</a></div></section>'}
 else if(path==='/activity'){html='<section class="glass panel page"><div class="eyebrow">CHANGELOG</div><h2>'+tr('个人动态','Activity')+'</h2>'+activity()+'</section>'}
@@ -161,8 +177,8 @@ else if(path==='/guestbook'){
 }
 else if(path==='/album'||path==='/about'){html='<section class="glass panel page"><img class="avatar" src="avatar.jpg" width="256" height="256" alt="'+siteName()+'"><h2>'+siteName()+'</h2><p>'+tr('一个记录创意与开发项目的个人空间。','A personal space for creative and development projects.')+'</p><div class="profile-links">'+profileLinks.map(([name,href,en])=>'<a class="pill" href="'+href+'" target="_blank" rel="noopener noreferrer">'+tr(name,en||name)+' '+icon('external')+'</a>').join('')+'</div></section>'+albumMarkup()}
 else{html='<section class="glass panel page"><h2>404</h2><a href="#/">Home</a></section>'}
-$('#view').innerHTML='<div class="view">'+html+'</div>';setupWidgets();setupAlbum();document.dispatchEvent(new Event('viewrender'));if(path==='/projects'){const update=()=>{$('#results').innerHTML=projects.filter(p=>(category==='all'||p.category===category)&&[p.name,...p.tags].join(' ').toLowerCase().includes(query.toLowerCase())).map(projectCard).join('')||'<p>'+tr('暂无匹配项目','No matching projects')+'</p>';document.querySelectorAll('[data-cat]').forEach(b=>b.classList.toggle('active',b.dataset.cat===category))};$('#search').value=query;$('#search').oninput=e=>{query=e.target.value;update()};document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{category=b.dataset.cat;update()});update()}}
-window.addEventListener('hashchange',()=>{const update=()=>{render();window.scrollTo(0,0)};if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion:reduce)').matches)document.startViewTransition(update);else update()});document.addEventListener('pointermove',e=>document.querySelectorAll('.glass').forEach(c=>{let r=c.getBoundingClientRect();c.style.setProperty('--x',e.clientX-r.left+'px');c.style.setProperty('--y',e.clientY-r.top+'px')}));
+$('#view').innerHTML='<div class="view">'+html+'</div>';setupWidgets();setupHomeReveal();setupAlbum();document.dispatchEvent(new Event('viewrender'));if(path==='/projects'){const update=()=>{$('#results').innerHTML=projects.filter(p=>(category==='all'||p.category===category)&&[p.name,...p.tags].join(' ').toLowerCase().includes(query.toLowerCase())).map(projectCard).join('')||'<p>'+tr('暂无匹配项目','No matching projects')+'</p>';document.querySelectorAll('[data-cat]').forEach(b=>b.classList.toggle('active',b.dataset.cat===category))};$('#search').value=query;$('#search').oninput=e=>{query=e.target.value;update()};document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{category=b.dataset.cat;update()});update()}}
+window.addEventListener('hashchange',()=>{const update=()=>{render();$('.site-scroll').scrollTo(0,0)};if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion:reduce)').matches)document.startViewTransition(update);else update()});document.addEventListener('pointermove',e=>document.querySelectorAll('.glass').forEach(c=>{let r=c.getBoundingClientRect();c.style.setProperty('--x',e.clientX-r.left+'px');c.style.setProperty('--y',e.clientY-r.top+'px')}));
 $('#pick').innerHTML=icon('music');$('#play').innerHTML=icon('play');const audio=$('#audio');$('#pick').onclick=()=>$('#file').click();$('#file').onchange=e=>{let f=e.target.files[0];if(!f)return;audio.pause();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);audio.src=url;$('#track').textContent=f.name;audio.play().catch(()=>{})};$('#play').onclick=()=>{clearAutoplayFallback();if(ctx?.state==='suspended')ctx.resume().catch(()=>{});if(!audio.getAttribute('src')){$('#file').click();return}audio.paused?audio.play().catch(()=>{}):audio.pause()};audio.onplay=()=>$('#play').innerHTML=icon('pause');audio.onpause=()=>$('#play').innerHTML=icon('play');audio.ontimeupdate=()=>{if(Number.isFinite(audio.duration)&&audio.duration>0)$('#seek').value=100*audio.currentTime/audio.duration};$('#seek').oninput=e=>{if(Number.isFinite(audio.duration))audio.currentTime=audio.duration*e.target.value/100};audio.onerror=()=>{$('#track').textContent=tr('无法播放此音频','Unable to play this audio')};apply();
 if(sessionStorage.getItem('sjsj-boot')||matchMedia('(prefers-reduced-motion:reduce)').matches){$('#boot').remove()}else{const lines=['$ terminal --init '+siteName(),'[boot] 个人终端正在启动…','[ ok ] workspace.ready = true'];lines.forEach((s,i)=>setTimeout(()=>{$('#bootlog').textContent+=s+'\n'},i*420));setTimeout(()=>{$('#boot').classList.add('done');sessionStorage.setItem('sjsj-boot','1');setTimeout(()=>$('#boot').remove(),550)},1500)}
 
@@ -321,7 +337,7 @@ toolButtons.forEach((button, index) => {
   button.onclick = () => {
     if(index===2){
       toggleTools(false);
-      window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+      $('.site-scroll').scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
       return;
     }
     activeTool = index;
