@@ -1004,3 +1004,8 @@ body {
 }
 .guest-visibility input:focus-visible + .visibility-card { outline:2px solid #755694; outline-offset:2px; }
 .guest-visibility:disabled { opacity:.7; }
+
+
+#guest-name,#guest-message { border-color:#8d739f80; }
+#guest-name:focus,#guest-message:focus { border-color:#8661ab; }
+#view .tags .tag { border-color:#9177a366; }
