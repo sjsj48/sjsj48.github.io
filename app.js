@@ -59,7 +59,7 @@ function pluginPage(p){
 }
 function apply(){document.title=tr('水晶的个人主页','Amethyst’s Homepage');$('.brand').textContent=siteName();$('#site-footer').textContent=siteName()+' © 2026';document.documentElement.lang=language==='zh'?'zh-CN':'en';$('#lang').textContent=tr('EN','中文');$('#lang').title=language==='zh'?'English':'中文';if(!url)$('#track').textContent=tr('选择本地音乐','Choose local music');render()}
 $('#lang').onclick=()=>{language=language==='zh'?'en':'zh';localStorage.setItem('sjsj-lang',language);apply()};
-function projectCard(p){return '<a class="project-link" href="#/projects/'+p.id+'"><article class="project">'+projectPreview(p)+'<h2 class="project-name">'+projectName(p)+'</h2><p>'+tr(...p.description)+'</p><div class="tags">'+p.tags.map(t=>'<span class="tag">'+t+'</span>').join('')+'</div><div class="actions">'+tr('查看项目详情','View project')+' '+icon('right')+'</div></article></a>'}
+function projectCard(p){return '<a class="project-link" href="#/projects/'+p.id+'"><article class="project">'+projectPreview(p)+'<h2 class="project-name">'+projectName(p)+'</h2><p>'+tr(...p.description)+'</p><div class="tags">'+p.tags.map(t=>'<span class="tag">'+t+'</span>').join('')+'</div><div class="actions"><span class="primary-glass project-cta">'+tr('查看项目详情','View project')+' '+icon('right')+'</span></div></article></a>'}
 const updates = [
   ['2026-12-09', '个人主页主题改版，升级视觉与交互。', 'Refreshed the homepage theme, visuals and interactions.'],
   ['2026-12-08', '开始建设个人主页，采用冰银白视觉方案。', 'Started building the homepage with an ice-silver design.'],
@@ -142,7 +142,7 @@ function landing(){
       <p class="signature">${tr('创造、探索、记录。','Create, explore, document.')}</p>
       <p class="intro-note">${tr('我在这里分享做过的项目、喜欢的游戏，还有一些日常片段。','A collection of my projects, the games I love and moments from everyday life.')}</p>
       <div class="interests"><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10"/></svg>Minecraft</span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 17V5l11-2v12M9 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0M20 15a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>${tr('音乐游戏','Rhythm games')}</span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg>Web</span></div>
-      <div class="intro-links"><a href="#/projects">${tr('查看项目','Projects')} ${icon('right')}</a><a href="#/about">${tr('关于我','About me')}</a></div>
+      <div class="intro-links"><a class="primary-glass" href="#/projects">${tr('查看项目','Projects')} ${icon('right')}</a><a href="#/about">${tr('关于我','About me')}</a></div>
     </div>
     <div class="portrait-scene">
       <button type="button" class="portrait-frame" aria-label="${tr('摸摸头','Pat my head')}"><img src="hero-mint.png" width="1000" height="1000" alt=""></button>
