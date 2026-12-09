@@ -806,22 +806,56 @@ syncNavigationBackground();
 function attachGuestReplies(row,note){
  if(!note.id)return;
  const endpoint=guestEndpoint.replace(/guest_messages$/,'guest_replies');
- const details=document.createElement('details');details.style.cssText='margin-top:12px;border-left:2px solid #9995;padding-left:12px';
- const summary=document.createElement('summary');summary.textContent=tr('查看 / 回复评论','View / reply');summary.style.cursor='pointer';
- const list=document.createElement('div'),status=document.createElement('p'),form=document.createElement('form');
- const name=document.createElement('input'),body=document.createElement('textarea'),send=document.createElement('button');
- name.placeholder=tr('你的昵称','Nickname');name.maxLength=32;name.required=true;
- body.placeholder=tr('写下回复…','Write a reply…');body.maxLength=500;body.required=true;body.rows=2;
- send.textContent=tr('发送回复','Send reply');send.type='submit';
- form.style.cssText='display:grid;gap:8px;margin-top:10px';form.append(name,body,send);
- details.append(summary,list,form,status);row.append(details);
+ const icons={
+ chat:'<path d="M20.5 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.6-4.8A8.5 8.5 0 1 1 20.5 11.5Z"/>',
+ down:'<path d="m6 9 6 6 6-6"/>',
+ person:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/>',
+ pen:'<path d="m14.8 5.2 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"/>',
+ send:'<path d="m21 3-6 18-4-8-8-4 18-6ZM11 13 21 3"/>',
+ shield:'<path d="M12 21s7.5-3.8 7.5-10V5l-7.5-3L4.5 5v6c0 6.2 7.5 10 7.5 10Z"/><path d="m9 11.5 2 2 4-4"/>',
+ close:'<path d="m6 6 12 12M18 6 6 18"/>'
+ };
+ const svg=(key,cls='')=>'<svg class="'+cls+'" viewBox="0 0 24 24" aria-hidden="true">'+icons[key]+'</svg>';
+ const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x};
+ const details=el('details','guest-replies'),summary=el('summary');
+ summary.innerHTML=svg('chat')+'<span></span><span class="reply-count">—</span>'+svg('down','reply-chevron');
+ summary.querySelector('span').textContent=tr('评论回复','Replies');
+ const count=summary.querySelector('.reply-count');count.setAttribute('aria-label',tr('回复数量','Reply count'));
+ const panel=el('div','reply-panel'),list=el('div','reply-list'),status=el('p','reply-status');status.setAttribute('role','status');
+ const compose=el('button','reply-compose');compose.type='button';compose.setAttribute('aria-expanded','false');
+ const form=el('form','reply-form');form.hidden=true;
+ const name=el('input');name.type='text';name.maxLength=32;name.required=true;name.autocomplete='nickname';name.placeholder=tr('你的昵称','Nickname');name.setAttribute('aria-label',name.placeholder);
+ const body=el('textarea');body.maxLength=500;body.required=true;body.rows=3;body.placeholder=tr('写下你的回复…','Write a reply…');body.setAttribute('aria-label',body.placeholder);
+ function field(key,input){const label=el('label','reply-field');label.innerHTML=svg(key);label.append(input);return label}
+ const actions=el('div','reply-actions'),length=el('span','reply-length','0 / 500'),send=el('button','reply-submit');send.type='submit';
+ send.innerHTML=svg('send')+'<span></span>';send.querySelector('span').textContent=tr('发送回复','Send reply');actions.append(length,send);
+ form.append(field('person',name),field('pen',body),actions);panel.append(list,compose,form,status);details.append(summary,panel);row.append(details);
+ function toggleForm(open){form.hidden=!open;compose.setAttribute('aria-expanded',String(open));compose.innerHTML=svg(open?'close':'pen')+'<span></span>';compose.querySelector('span').textContent=open?tr('收起编辑','Close composer'):tr('写回复','Write a reply')}
+ toggleForm(false);compose.onclick=()=>{toggleForm(form.hidden);if(!form.hidden)name.focus()};
+ body.oninput=()=>length.textContent=body.value.length+' / 500';
  const request=(query,options={})=>fetch(endpoint+query,{...options,headers:{apikey:guestApiKey,...options.headers}});
+ const filter='&message_id=eq.'+encodeURIComponent(note.id);
+ let seq=0,sending=false;
+ function setCount(r,rows){const total=r.headers.get('content-range')?.split('/').pop();count.textContent=total&&/^\d+$/.test(total)?total:rows.length===100?'100+':String(rows.length)}
+ async function loadCount(){const ticket=seq;try{const r=await request('?select=id'+filter+'&limit=1',{headers:{Prefer:'count=exact'}});if(!r.ok||ticket!==seq)return;const rows=await r.json();if(ticket!==seq)return;const total=r.headers.get('content-range')?.split('/').pop();count.textContent=total&&/^\d+$/.test(total)?total:rows.length?'1+':'0'}catch{}}
  async function load(){
-  try{const r=await request('?select=id,nickname,message,is_owner,created_at&message_id=eq.'+encodeURIComponent(note.id)+'&order=created_at.asc&limit=100');if(!r.ok)throw Error();
-   const replies=await r.json();list.replaceChildren();summary.textContent=tr('回复','Replies')+' · '+replies.length;
-   for(const reply of replies){const item=document.createElement('div'),title=document.createElement('strong'),p=document.createElement('p');item.style.cssText='padding:10px 0;border-bottom:1px solid #9993';title.textContent=reply.is_owner?tr('水晶水晶 · 站长','Amethyst · Owner'):reply.nickname;p.textContent=reply.message;p.style.whiteSpace='pre-wrap';item.append(title,p);list.append(item)}
-  }catch{status.textContent=tr('回复加载失败，请重试。','Could not load replies.')}
+ const ticket=++seq;list.replaceChildren(el('p','reply-empty',tr('正在读取回复…','Loading replies…')));
+ try{const r=await request('?select=id,nickname,message,is_owner,created_at'+filter+'&order=created_at.asc&limit=100',{headers:{Prefer:'count=exact'}});if(!r.ok)throw Error();const replies=await r.json();if(ticket!==seq)return;
+ setCount(r,replies);list.replaceChildren();
+ if(!replies.length)list.append(el('p','reply-empty',tr('还没有回复，来写第一条吧。','No replies yet. Be the first.')));
+ for(const [i,reply] of replies.entries()){
+ const item=el('article','reply-item'+(reply.is_owner?' is-owner':''));item.style.setProperty('--reply-delay',Math.min(i,8)*35+'ms');
+ const head=el('div','reply-head'),author=el('strong','',reply.is_owner?tr('水晶水晶','Amethyst'):reply.nickname);head.append(author);
+ if(reply.is_owner){const badge=el('span','reply-badge');badge.innerHTML=svg('shield')+'<span></span>';badge.querySelector('span').textContent=tr('站长','Owner');head.append(badge)}
+ const date=new Date(reply.created_at);if(Number.isFinite(date.valueOf())){const time=el('time','',date.toLocaleString(language==='zh'?'zh-CN':'en',{dateStyle:'short',timeStyle:'short'}));time.dateTime=date.toISOString();head.append(time)}
+ item.append(head,el('p','reply-body',reply.message));list.append(item)
  }
- details.addEventListener('toggle',()=>{if(details.open)load()});
- form.addEventListener('submit',async e=>{e.preventDefault();if(!name.value.trim()||!body.value.trim())return;send.disabled=true;try{const r=await request('',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({message_id:note.id,nickname:name.value.trim(),message:body.value.trim(),is_owner:false})});if(!r.ok)throw Error();body.value='';status.textContent=tr('已发送','Sent');await load()}catch{status.textContent=tr('发送失败，草稿已保留。','Sending failed; draft retained.')}finally{setTimeout(()=>send.disabled=false,2000)}});
+ if(Number(count.textContent)>100)list.append(el('p','reply-empty',tr('当前显示前 100 条回复。','Showing the first 100 replies.')));
+ }catch{if(ticket===seq)list.replaceChildren(el('p','reply-empty',tr('回复加载失败，重新展开可重试。','Could not load replies. Reopen to retry.')))}
+ }
+ details.addEventListener('toggle',()=>{if(details.open)load()});loadCount();
+ form.addEventListener('submit',async e=>{e.preventDefault();if(sending||!name.value.trim()||!body.value.trim())return;sending=true;send.disabled=true;status.textContent=tr('正在发送…','Sending…');
+ try{const r=await request('',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({message_id:note.id,nickname:name.value.trim(),message:body.value.trim(),is_owner:false})});if(!r.ok)throw Error();body.value='';body.oninput();toggleForm(false);status.textContent=tr('回复已发送','Reply sent');await load()}
+ catch{status.textContent=tr('发送失败，草稿已保留。','Sending failed. Draft retained.')}finally{setTimeout(()=>{sending=false;send.disabled=false},1000)}
+ });
 }
