@@ -254,7 +254,7 @@ else if(path==='/projects/lunar-viewer'){const p=projects[0];html='<section clas
 else if(projects.some(p=>p.category==='astrbot'&&path==='/projects/'+p.id))html=pluginPage(projects.find(p=>path==='/projects/'+p.id));
 else if(path==='/activity'){html='<section class="glass panel page"><div class="eyebrow">CHANGELOG</div><h2>'+tr('个人动态','Activity')+'</h2>'+activity()+'</section>'}
 else if(path==='/guestbook'){
-  html='<section class="glass panel page message-wall"><h2>'+tr('留言墙','Guestbook')+'</h2><p>'+tr('这里显示保存在当前浏览器的留言。','This wall shows messages saved in this browser.')+'</p><div id="guest-stream" class="guest-stream" aria-hidden="true"></div><button id="wall-write" type="button">'+tr('写留言','Write a message')+'</button><ol id="wall-list" class="guest-list wall-list"></ol></section>';
+  html='<section class="glass panel page message-wall"><h2>'+tr('留言墙','Guestbook')+'</h2><p>'+tr('这里显示访客的公开留言。','This wall shows public messages from visitors.')+'</p><div id="guest-stream" class="guest-stream" aria-hidden="true"></div><button id="wall-write" type="button">'+tr('写留言','Write a message')+'</button><ol id="wall-list" class="guest-list wall-list"></ol></section>';
 }
 else if(path==='/album')html=albumMarkup();
 else if(path==='/about'){
@@ -467,6 +467,7 @@ toolButtons.forEach((button, index) => {
     $('#tool-title').textContent = tr(...toolNames[index]);
     toggleTools(false);
     dialog.showModal();
+    if(index===1)refreshGuestbook();
   };
 });
 async function closeTool(){
@@ -504,12 +505,59 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !toolsPanel.hidden) toggleTools(false);
 });
 
-const guestKey='sjsj-guestbook';
+const guestEndpoint='https://ebrurvvpanotiqcyaler.supabase.co/rest/v1/guest_messages';
+const guestApiKey='sb_publishable_Jm7-z0T1KWljXGECwOTdyA_OCMJG87N';
 let guestNotes=[];
-try{
-  const saved=JSON.parse(localStorage.getItem(guestKey)||'[]');
-  if(Array.isArray(saved))guestNotes=saved.map(note=>typeof note==='string'?{name:'',message:note,date:null}:note).filter(note=>note&&typeof note.message==='string');
-}catch{}
+let guestState='idle';
+let guestFeedback='';
+let guestRead;
+let guestSending=false;
+const guestCopy={
+  checking:['正在检查留言服务…','Checking the guestbook…'],
+  unavailable:['留言服务暂时不可用。可以复制已写的内容，稍后再试。','The guestbook is temporarily unavailable. You can copy your draft and try again later.'],
+  sending:['正在发送…','Sending…'],
+  failed:['发送失败，内容已保留。请稍后重试。','Sending failed. Your draft is still here. Try again later.'],
+  unknown:['暂未确认发送结果，内容已保留。稍后请先核对再重试。','Delivery could not be confirmed. Your draft is still here. Check before retrying.'],
+  public:['已发送，可以在留言墙查看。','Sent. Your message is on the guestbook wall.'],
+  private:['悄悄话已发送，仅站长可以查看。','Private message sent to the site owner.']
+};
+function updateGuestStatus(){
+  const status=guestCopy[guestFeedback] || guestCopy[guestState];
+  $('#guest-status').textContent=status ? tr(...status) : '';
+  $('#guest-submit').disabled=guestSending || guestState!=='ready';
+  $('#guest-retry').hidden=guestState!=='unavailable';
+}
+function guestRequest(query='',options={}){
+  return fetch(guestEndpoint+query,{
+    ...options,
+    headers:{apikey:guestApiKey,...options.headers},
+    cache:'no-store',
+    signal:AbortSignal.timeout(9000)
+  });
+}
+function refreshGuestbook(){
+  if(guestRead)return guestRead;
+  guestState='checking';
+  updateGuestStatus();
+  renderWall();
+  guestRead=(async()=>{
+    try{
+      const response=await guestRequest('?select=nickname,message,created_at&is_public=eq.true&order=created_at.desc&limit=100');
+      if(!response.ok)throw new Error('Guestbook unavailable');
+      const rows=await response.json();
+      guestNotes=rows.map(row=>({name:row.nickname,message:row.message,date:row.created_at}));
+      guestState='ready';
+    }catch{
+      guestState='unavailable';
+    }finally{
+      guestRead=null;
+      updateGuestStatus();
+      renderWall();
+    }
+  })();
+  return guestRead;
+}
+$('#guest-retry').onclick=()=>{guestFeedback='';refreshGuestbook()};
 function renderWall(){
   const wall=$('#wall-list');
   if(!wall)return;
@@ -518,7 +566,8 @@ function renderWall(){
   stream.replaceChildren();
   if(!guestNotes.length){
     const empty=document.createElement('p');
-    empty.textContent=tr('写下第一条留言，让它从这里飘过。','Write the first message to see it drift across the wall.');
+    empty.textContent=guestState==='unavailable'?tr('留言墙暂时无法加载。','The guestbook is temporarily unavailable.'):
+      guestState!=='ready'?tr('正在加载留言…','Loading messages…'):tr('写下第一条留言，让它从这里飘过。','Write the first message to see it drift across the wall.');
     stream.append(empty);
     return;
   }
@@ -551,27 +600,47 @@ function renderWall(){
 document.addEventListener('viewrender',()=>{
   renderWall();
   const write=$('#wall-write');
-  if(write)write.onclick=()=>toolButtons[1].click();
+  if(write){write.onclick=()=>toolButtons[1].click();refreshGuestbook();}
 });
 $('#guest-wall-link').onclick=()=>closeTool();
-$('#guest-form').addEventListener('submit',event=>{
+$('#guest-form').addEventListener('submit',async event=>{
   event.preventDefault();
+  if(guestSending || guestState!=='ready')return;
   const nameField=$('#guest-name'), messageField=$('#guest-message');
-  const name=nameField.value.trim(), message=messageField.value.trim();
-  if(!name||!message){
-    (name?messageField:nameField).focus();
+  const visibility=$('#guest-visibility');
+  const nickname=nameField.value.trim(), message=messageField.value.trim();
+  const isPublic=visibility.value==='public';
+  if(!nickname || !message){
+    (nickname?messageField:nameField).focus();
     return;
   }
-  const next=[{name,message,date:new Date().toISOString()},...guestNotes];
-  try{localStorage.setItem(guestKey,JSON.stringify(next));}
-  catch{
-    $('#guest-status').textContent=tr('保存失败，请检查浏览器存储设置。','Could not save. Check your browser storage settings.');
-    return;
+  guestSending=true;
+  guestFeedback='sending';
+  const fields=[nameField,messageField,visibility];
+  fields.forEach(field=>field.disabled=true);
+  updateGuestStatus();
+  try{
+    const response=await guestRequest('',{
+      method:'POST',
+      headers:{'Content-Type':'application/json',Prefer:'return=minimal'},
+      body:JSON.stringify({nickname,message,is_public:isPublic})
+    });
+    if(!response.ok){
+      guestFeedback=response.status>=500?'unknown':'failed';
+      if(response.status>=500)guestState='unavailable';
+      return;
+    }
+    messageField.value='';
+    guestFeedback=isPublic?'public':'private';
+    if(isPublic)refreshGuestbook();
+  }catch{
+    guestFeedback='unknown';
+    guestState='unavailable';
+  }finally{
+    guestSending=false;
+    fields.forEach(field=>field.disabled=false);
+    updateGuestStatus();
   }
-  guestNotes=next;
-  messageField.value='';
-  $('#guest-status').textContent=tr('留言已保存，可以去留言墙查看。','Message saved. View it on the guestbook wall.');
-  renderWall();
 });
 const applySitePreferences = apply;
 apply = function () {
@@ -595,8 +664,13 @@ apply = function () {
   $('#guest-name-label').textContent=tr('怎么称呼你？','What should we call you?');
   $('#guest-wall-link').textContent=tr('打开留言墙 ↗','Open guestbook wall ↗');
   $('#guest-label').textContent = tr('留言内容', 'Your message');
-  $('#guest-note').textContent = tr('留言保存在当前浏览器，刷新后仍可查看。', 'Messages stay in this browser and are available after reloading.');
-  $('#guest-submit').textContent = tr('保存留言', 'Save message');
+  $('#guest-visibility-label').textContent=tr('可见范围','Visibility');
+  $('#guest-visibility').options[0].textContent=tr('悄悄话 · 仅站长可见','Private · Site owner only');
+  $('#guest-visibility').options[1].textContent=tr('公开 · 显示在留言墙','Public · Shown on the wall');
+  $('#guest-retry').textContent=tr('重新检查','Check again');
+  $('#guest-note').textContent=tr('发送失败时，草稿会留在当前页面。','If sending fails, your draft stays on this page.');
+  updateGuestStatus();
+  $('#guest-submit').textContent = tr('发送留言', 'Send message');
 };
 apply();
 
