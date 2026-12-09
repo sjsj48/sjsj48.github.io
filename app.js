@@ -90,7 +90,7 @@ function animateUpdates() {
 const albumCaptions=['边打歌边哭 空悲切','音游痴的steam游戏墙belike','嗯对其实是个MC十年牢玩家','哦对的对的AI娘可爱捏','依旧展示我的65绯绯狐'];
 let albumTimer;
 function albumMarkup(){
-  return '<section class="photo-book"><h2>'+tr('个人相册','Photo album')+'</h2><div class="photo-grid">'+albumCaptions.map((caption,i)=>
+  return '<section class="photo-book" aria-label="'+tr('相册','Album')+'"><div class="photo-grid">'+albumCaptions.map((caption,i)=>
     '<button type="button" class="glass photo-card" data-photo="'+i+'"><img src="gallery/photo-'+(i+1)+'.jpg" alt="" decoding="async"><span>'+caption+icon('external')+'</span></button>'
   ).join('')+'</div><dialog class="glass viewer" aria-label="'+tr('查看照片','Photo viewer')+'"><button class="viewer-close" aria-label="'+tr('关闭','Close')+'">×</button><img alt=""><div class="viewer-caption"></div><div class="viewer-tools"><button id="album-prev" aria-label="'+tr('上一张','Previous')+'">'+icon('left')+'</button><button id="album-auto"></button><button id="album-next" aria-label="'+tr('下一张','Next')+'">'+icon('right')+'</button></div></dialog></section>';
 }
@@ -659,3 +659,12 @@ document.addEventListener('click',resumeFromInteraction,true);
 document.addEventListener('keydown',resumeFromInteraction,true);
 updateDockAudio();
 audio.play().catch(()=>{});
+
+const scrollRegion = document.querySelector('.site-scroll');
+const topRegion = document.querySelector('.top-region');
+function syncNavigationBackground() {
+  const scrolled = topRegion.classList.contains('is-scrolled');
+  topRegion.classList.toggle('is-scrolled', scrollRegion.scrollTop > (scrolled ? 8 : 24));
+}
+scrollRegion.addEventListener('scroll', syncNavigationBackground, {passive:true});
+syncNavigationBackground();
