@@ -60,7 +60,33 @@ function pluginPage(p){
 function apply(){document.title=tr('水晶的个人主页','Amethyst’s Homepage');$('.brand').textContent=siteName();$('#site-footer').textContent=siteName()+' © 2026';document.documentElement.lang=language==='zh'?'zh-CN':'en';$('#lang').textContent=tr('EN','中文');$('#lang').title=language==='zh'?'English':'中文';if(!url)$('#track').textContent=tr('选择本地音乐','Choose local music');render()}
 $('#lang').onclick=()=>{language=language==='zh'?'en':'zh';localStorage.setItem('sjsj-lang',language);apply()};
 function projectCard(p){return '<a class="project-link" href="#/projects/'+p.id+'"><article class="project">'+projectPreview(p)+'<h2 class="project-name">'+projectName(p)+'</h2><p>'+tr(...p.description)+'</p><div class="tags">'+p.tags.map(t=>'<span class="tag">'+t+'</span>').join('')+'</div><div class="actions">'+tr('查看项目详情','View project')+' '+icon('right')+'</div></article></a>'}
-function activity(){return '<div class="timeline"><strong>2026.12.09</strong><p>'+tr('个人主页主题改版，升级视觉与交互。','Refreshed the homepage theme, visuals and interactions.')+'</p><strong>2026.12.08</strong><p>'+tr('个人主页开始建设 · 冰银白视觉方案','Personal workspace initiated · Ice Silver design')+'</p><strong>2026.12.07</strong><p>'+tr('Lunar Viewer 项目开发与迭代','Lunar Viewer development and iteration')+'</p><strong>2026.10.31</strong><p>'+tr('开发了两个 AstrBot 插件「聊天开关」和「帮你管住你的钱包」。','Developed two AstrBot plugins, Chat Switch and Wallet Guard.')+'</p></div>'}
+const updates = [
+  ['2026-12-09', '个人主页主题改版，升级视觉与交互。', 'Refreshed the homepage theme, visuals and interactions.'],
+  ['2026-12-08', '开始建设个人主页，采用冰银白视觉方案。', 'Started building the homepage with an ice-silver design.'],
+  ['2026-12-07', '开发并迭代 Lunar Viewer。', 'Developed and refined Lunar Viewer.'],
+  ['2026-10-31', '开发了两个 AstrBot 插件「聊天开关」和「帮你管住你的钱包」。', 'Developed two AstrBot plugins, Chat Switch and Wallet Guard.']
+];
+function activity() {
+  return '<ol class="timeline updates">' + [...updates]
+    .sort(([first], [second]) => second.localeCompare(first))
+    .map(([date, zh, en]) => `<li><time datetime="${date}">${date.slice(5).replace('-', '.')}</time><p>${tr(zh, en)}</p></li>`)
+    .join('') + '</ol>';
+}
+let updateObserver;
+function animateUpdates() {
+  updateObserver?.disconnect();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !window.IntersectionObserver) return;
+  const items = document.querySelectorAll('.updates li');
+  if (!items.length) return;
+  updateObserver = new IntersectionObserver(entries => {
+    entries.filter(entry => entry.isIntersecting).forEach(({target}, index) => {
+      target.animate([{opacity:0, transform:'translateY(10px)'}, {opacity:1, transform:'translateY(0)'}],
+        {duration:350, delay:Math.min(index, 5)*75, easing:'ease-out', fill:'backwards'});
+      updateObserver.unobserve(target);
+    });
+  }, {root:document.querySelector('.site-scroll'), threshold:.2});
+  items.forEach(item => updateObserver.observe(item));
+}
 const albumCaptions=['边打歌边哭 空悲切','音游痴的steam游戏墙belike','嗯对其实是个MC十年牢玩家','哦对的对的AI娘可爱捏','依旧展示我的65绯绯狐'];
 let albumTimer;
 function albumMarkup(){
@@ -239,7 +265,7 @@ else if(path==='/about'){
   html='<section class="glass panel page bio"><div><img class="avatar" src="avatar.jpg" width="256" height="256" alt="'+siteName()+'"><h2>'+siteName()+'</h2>'+intro+'</div><img class="companion" src="companion.gif" width="480" height="480" alt="" /></section><section class="glass panel page"><h2>'+tr('个人链接','Find me online')+'</h2><div class="profile-links">'+profileLinks.map(([name,href,en])=>'<a class="pill" href="'+href+'" target="_blank" rel="noopener noreferrer">'+tr(name,en||name)+' '+icon('external')+'</a>').join('')+'</div></section>';
 }
 else{html='<section class="glass panel page"><h2>404</h2><a href="#/">Home</a></section>'}
-$('#view').innerHTML='<div class="view">'+html+'</div>';setupWelcome();setupAlbum();document.dispatchEvent(new Event('viewrender'));if(path==='/projects'){const update=()=>{$('#results').innerHTML=projects.filter(p=>(category==='all'||p.category===category)&&[p.name,p.english,...p.tags].join(' ').toLowerCase().includes(query.toLowerCase())).map(projectCard).join('')||'<p>'+tr('暂无匹配项目','No matching projects')+'</p>';document.querySelectorAll('[data-cat]').forEach(b=>b.classList.toggle('active',b.dataset.cat===category))};$('#search').value=query;$('#search').oninput=e=>{query=e.target.value;update()};document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{category=b.dataset.cat;update()});update()}}
+$('#view').innerHTML='<div class="view">'+html+'</div>';setupWelcome();setupAlbum();animateUpdates();document.dispatchEvent(new Event('viewrender'));if(path==='/projects'){const update=()=>{$('#results').innerHTML=projects.filter(p=>(category==='all'||p.category===category)&&[p.name,p.english,...p.tags].join(' ').toLowerCase().includes(query.toLowerCase())).map(projectCard).join('')||'<p>'+tr('暂无匹配项目','No matching projects')+'</p>';document.querySelectorAll('[data-cat]').forEach(b=>b.classList.toggle('active',b.dataset.cat===category))};$('#search').value=query;$('#search').oninput=e=>{query=e.target.value;update()};document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{category=b.dataset.cat;update()});update()}}
 let navigationId=0;
 window.addEventListener('hashchange',async()=>{
   const id=++navigationId;
@@ -263,7 +289,7 @@ window.addEventListener('hashchange',async()=>{
     {opacity:1,transform:'translateY(-4px) scale(1)',offset:.64},
     {transform:'translateY(0) scale(1)'}
   ],{duration:400,easing:'cubic-bezier(.2,.72,.28,1)'});
-  page.querySelectorAll('.photo-card,.wall-list li,.timeline strong,.profile-links a,.interests span').forEach((item,i)=>{
+  page.querySelectorAll('.photo-card,.wall-list li,.profile-links a,.interests span').forEach((item,i)=>{
     if(i>5)return;
     item.animate([{opacity:0,transform:'translateY(9px)'},{opacity:1,transform:'translateY(0)'}],
       {delay:i*45,duration:215,easing:'ease-out',fill:'backwards'});
@@ -633,10 +659,3 @@ document.addEventListener('click',resumeFromInteraction,true);
 document.addEventListener('keydown',resumeFromInteraction,true);
 updateDockAudio();
 audio.play().catch(()=>{});
-
-const pageScroller=document.querySelector('.site-scroll');
-function updateHeader(){
-  document.querySelector('.masthead').classList.toggle('raised',pageScroller.scrollTop>24);
-}
-pageScroller.addEventListener('scroll',updateHeader,{passive:true});
-updateHeader();
