@@ -559,10 +559,10 @@ function refreshGuestbook(){
   renderWall();
   guestRead=(async()=>{
     try{
-      const response=await guestRequest('?select=nickname,message,created_at&is_public=eq.true&order=created_at.desc&limit=100');
+      const response=await guestRequest('?select=id,nickname,message,created_at&is_public=eq.true&order=created_at.desc&limit=100');
       if(!response.ok)throw new Error('Guestbook unavailable');
       const rows=await response.json();
-      guestNotes=rows.map(row=>({name:row.nickname,message:row.message,date:row.created_at}));
+      guestNotes=rows.map(row=>({id:row.id,name:row.nickname,message:row.message,date:row.created_at}));
       guestState='ready';
     }catch{
       guestState='unavailable';
@@ -605,6 +605,7 @@ function renderWall(){
     message.textContent=note.message;
     row.append(header,message);
     wall.append(row);
+    attachGuestReplies(row,note);
     if(i<9){
       const bullet=document.createElement('span');
       bullet.textContent=name+'：'+note.message;
@@ -801,3 +802,26 @@ function syncNavigationBackground() {
 }
 scrollRegion.addEventListener('scroll', syncNavigationBackground, {passive:true});
 syncNavigationBackground();
+
+function attachGuestReplies(row,note){
+ if(!note.id)return;
+ const endpoint=guestEndpoint.replace(/guest_messages$/,'guest_replies');
+ const details=document.createElement('details');details.style.cssText='margin-top:12px;border-left:2px solid #9995;padding-left:12px';
+ const summary=document.createElement('summary');summary.textContent=tr('查看 / 回复评论','View / reply');summary.style.cursor='pointer';
+ const list=document.createElement('div'),status=document.createElement('p'),form=document.createElement('form');
+ const name=document.createElement('input'),body=document.createElement('textarea'),send=document.createElement('button');
+ name.placeholder=tr('你的昵称','Nickname');name.maxLength=32;name.required=true;
+ body.placeholder=tr('写下回复…','Write a reply…');body.maxLength=500;body.required=true;body.rows=2;
+ send.textContent=tr('发送回复','Send reply');send.type='submit';
+ form.style.cssText='display:grid;gap:8px;margin-top:10px';form.append(name,body,send);
+ details.append(summary,list,form,status);row.append(details);
+ const request=(query,options={})=>fetch(endpoint+query,{...options,headers:{apikey:guestApiKey,...options.headers}});
+ async function load(){
+  try{const r=await request('?select=id,nickname,message,is_owner,created_at&message_id=eq.'+encodeURIComponent(note.id)+'&order=created_at.asc&limit=100');if(!r.ok)throw Error();
+   const replies=await r.json();list.replaceChildren();summary.textContent=tr('回复','Replies')+' · '+replies.length;
+   for(const reply of replies){const item=document.createElement('div'),title=document.createElement('strong'),p=document.createElement('p');item.style.cssText='padding:10px 0;border-bottom:1px solid #9993';title.textContent=reply.is_owner?tr('水晶水晶 · 站长','Amethyst · Owner'):reply.nickname;p.textContent=reply.message;p.style.whiteSpace='pre-wrap';item.append(title,p);list.append(item)}
+  }catch{status.textContent=tr('回复加载失败，请重试。','Could not load replies.')}
+ }
+ details.addEventListener('toggle',()=>{if(details.open)load()});
+ form.addEventListener('submit',async e=>{e.preventDefault();if(!name.value.trim()||!body.value.trim())return;send.disabled=true;try{const r=await request('',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({message_id:note.id,nickname:name.value.trim(),message:body.value.trim(),is_owner:false})});if(!r.ok)throw Error();body.value='';status.textContent=tr('已发送','Sent');await load()}catch{status.textContent=tr('发送失败，草稿已保留。','Sending failed; draft retained.')}finally{setTimeout(()=>send.disabled=false,2000)}});
+}
