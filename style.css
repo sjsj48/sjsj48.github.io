@@ -970,3 +970,18 @@ body {
 @media(prefers-reduced-motion:reduce) {
   .project-link:is(:hover,:focus-visible) .project-cta { transform:none; }
 }
+
+.intro-links a.primary-glass,.project-cta.primary-glass {
+  background:linear-gradient(150deg,#faf2ffdf,#d9c2f6db 52%,#c4b8edc9);
+}
+@media(min-width:851px) {
+  .top-region.is-scrolled .masthead {
+    grid-template-columns:auto minmax(0,1fr) auto;
+    column-gap:clamp(24px,4vw,80px);
+  }
+  .top-region.is-scrolled .main-tabs {
+    justify-self:start;
+    width:clamp(300px,36vw,620px);
+    max-width:100%;
+  }
+}
