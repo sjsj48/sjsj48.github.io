@@ -533,6 +533,7 @@ const guestCopy={
   checking:['正在检查留言服务…','Checking the guestbook…'],
   unavailable:['留言服务暂时不可用。可以复制已写的内容，稍后再试。','The guestbook is temporarily unavailable. You can copy your draft and try again later.'],
   sending:['正在发送…','Sending…'],
+  limited:['发送过于频繁或内容重复，请稍后再试。草稿已保留。','Too many or duplicate messages. Try later; draft retained.'],
   failed:['发送失败，内容已保留。请稍后重试。','Sending failed. Your draft is still here. Try again later.'],
   unknown:['暂未确认发送结果，内容已保留。稍后请先核对再重试。','Delivery could not be confirmed. Your draft is still here. Check before retrying.'],
   public:['已发送，可以在留言墙查看。','Sent. Your message is on the guestbook wall.'],
@@ -644,7 +645,7 @@ $('#guest-form').addEventListener('submit',async event=>{
       body:JSON.stringify({nickname,message,is_public:isPublic})
     });
     if(!response.ok){
-      guestFeedback=response.status>=500?'unknown':'failed';
+      guestFeedback=response.status===429?'limited':response.status>=500?'unknown':'failed';
       if(response.status>=500)guestState='unavailable';
       return;
     }
@@ -855,7 +856,7 @@ function attachGuestReplies(row,note){
  }
  details.addEventListener('toggle',()=>{if(details.open)load()});loadCount();
  form.addEventListener('submit',async e=>{e.preventDefault();if(sending||!name.value.trim()||!body.value.trim())return;sending=true;send.disabled=true;status.textContent=tr('正在发送…','Sending…');
- try{const r=await request('',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({message_id:note.id,nickname:name.value.trim(),message:body.value.trim(),is_owner:false})});if(!r.ok)throw Error();body.value='';body.oninput();toggleForm(false);status.textContent=tr('回复已发送','Reply sent');await load()}
+ try{const r=await request('',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({message_id:note.id,nickname:name.value.trim(),message:body.value.trim(),is_owner:false})});if(r.status===429){status.textContent=tr('发送过于频繁或内容重复，请稍后再试。草稿已保留。','Too many or duplicate replies. Try later; draft retained.');return}if(!r.ok)throw Error();body.value='';body.oninput();toggleForm(false);status.textContent=tr('回复已发送','Reply sent');await load()}
  catch{status.textContent=tr('发送失败，草稿已保留。','Sending failed. Draft retained.')}finally{setTimeout(()=>{sending=false;send.disabled=false},1000)}
  });
 }
