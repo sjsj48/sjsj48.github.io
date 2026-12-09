@@ -662,9 +662,49 @@ audio.play().catch(()=>{});
 
 const scrollRegion = document.querySelector('.site-scroll');
 const topRegion = document.querySelector('.top-region');
+let navigationSlides = [];
 function syncNavigationBackground() {
   const scrolled = topRegion.classList.contains('is-scrolled');
-  topRegion.classList.toggle('is-scrolled', scrollRegion.scrollTop > (scrolled ? 8 : 24));
+  const expanded = scrollRegion.scrollTop > (scrolled ? 8 : 24);
+  if (expanded === scrolled) return;
+  if (!matchMedia('(min-width:851px) and (prefers-reduced-motion:no-preference)').matches) {
+    topRegion.classList.toggle('is-scrolled', expanded);
+    positionLens();
+    return;
+  }
+
+  // Measure the current animated positions so a quick reversal stays continuous.
+  const nav = document.querySelector('#nav');
+  const controls = [...topRegion.querySelectorAll('.brand, #nav a, #lang')];
+  const starts = controls.map(control => control.getBoundingClientRect().left);
+  topRegion.style.transition = 'none';
+  nav.style.transition = 'none';
+  topRegion.classList.toggle('is-scrolled', expanded);
+  for (const animation of navigationSlides) animation.cancel();
+  const offsets = controls.map((control, index) =>
+    starts[index] - control.getBoundingClientRect().left);
+  positionLens();
+  topRegion.style.transition = '';
+  nav.style.transition = '';
+
+  navigationSlides = controls.map((control, index) => {
+    const distance = offsets[index];
+    const order = expanded ? index : controls.length - index - 1;
+    const timing = {duration:440, delay:order * 19, fill:'backwards',
+      easing:'cubic-bezier(.22,.86,.29,1.06)'};
+    const frames = [{translate:distance + 'px'}, {translate:'0px'}];
+    return control.animate(frames, timing);
+  });
+  // Move the selected glass highlight with its icon.
+  const selected = controls.findIndex(control => control.hasAttribute('aria-current'));
+  if (selected >= 0) {
+    const order = expanded ? selected : controls.length - selected - 1;
+    navigationSlides.push(nav.animate(
+      [{translate:offsets[selected] + 'px'}, {translate:'0px'}],
+      {pseudoElement:'::before', duration:440, delay:order * 19,
+       fill:'backwards', easing:'cubic-bezier(.22,.86,.29,1.06)'}
+    ));
+  }
 }
 scrollRegion.addEventListener('scroll', syncNavigationBackground, {passive:true});
 syncNavigationBackground();
