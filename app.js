@@ -124,11 +124,28 @@ let language=localStorage.getItem('sjsj-lang')||'zh',category='all',query='',url
 const tr=(zh,en)=>language==='zh'?zh:en;
 const siteName=()=>tr('水晶水晶','Amethyst');
 const profileLinks=[['GitHub','https://github.com/sjsj48'],['哔哩哔哩','https://space.bilibili.com/1524785518','Bilibili'],['X','https://x.com/B0DFCE'],['网易云音乐','https://music.163.com/#/user/home?id=3393844911','NetEase Cloud Music'],['Discord','https://discord.com/users/1390138144413716521']];
-const projects=[{id:'lunar-viewer',name:'Lunar Viewer',category:'web',tags:['Minecraft','3D','Web'],live:'https://sjsj48.github.io/sjsj48-Lunar-Viewer/',source:'https://github.com/sjsj48/sjsj48-Lunar-Viewer'}];
-function apply(){document.title=siteName();$('.brand').textContent=siteName();$('#site-footer').textContent=siteName()+' © 2026';document.documentElement.lang=language==='zh'?'zh-CN':'en';$('#lang').textContent=tr('EN','中文');$('#lang').title=language==='zh'?'English':'中文';if(!url)$('#track').textContent=tr('选择本地音乐','Choose local music');render()}
+const projects=[{description:['Minecraft 皮肤与 Lunar Client 饰品的交互式 3D 预览工具。','Interactive 3D preview for Minecraft skins and Lunar Client cosmetics.'],id:'lunar-viewer',name:'Lunar Viewer',category:'web',tags:['Minecraft','3D','Web'],live:'https://sjsj48.github.io/sjsj48-Lunar-Viewer/',source:'https://github.com/sjsj48/sjsj48-Lunar-Viewer'},
+  {id:'chat-switch',name:'聊天开关',english:'Chat Switch',category:'astrbot',tags:['AstrBot','QQ','v1.3.0'],
+   description:['按群号或 QQ 号独立控制机器人回复，也可以一次开关所有会话。','Control bot replies per QQ user or group, or toggle every conversation at once.'],
+   detail:['通过 /lt 管理会话，支持查看状态、封禁和解除封禁。使用 /lt on all 或 /lt off all 批量切换。','Use /lt to check status, ban or unban. Switch all conversations with /lt on all or /lt off all.'],
+   compatibility:'AstrBot ≥ 4.16, < 5 · aiocqhttp'},
+  {id:'wallet-guard',name:'帮你管住你的钱包',english:'Wallet Guard',category:'astrbot',tags:['AstrBot','LLM','v1.0.3'],
+   description:['为大模型对话设置每日人民币消费限额。达到限额时自动暂停，由管理员决定是否继续。','Set a daily CNY spending limit for LLM conversations. At the limit, chats pause until an administrator decides whether to continue.'],
+   detail:['管理员可以用 /wallet set 设置限额，用 /wallet status 查看状态，用 /wallet continue 恢复对话。','Administrators can set the limit with /wallet set, check /wallet status and resume with /wallet continue.'],
+   compatibility:'AstrBot ≥ 4.13, < 5 · QQ / Telegram / Discord / Slack / WebChat'}
+];
+function projectPreview(p){
+  const source=p.category==='astrbot'?'astrbot.png':'lunar.png';
+  return '<div class="project-cover preview-'+p.id+'"><img src="'+source+'" alt=""></div>';
+}
+function projectName(p){return tr(p.name,p.english||p.name);}
+function pluginPage(p){
+  return '<section class="glass panel page"><a href="#/projects">'+icon('left')+tr('返回项目','Back to projects')+'</a>'+projectPreview(p)+'<h1 class="detail-title">'+projectName(p)+'</h1><p>'+tr(...p.description)+'</p><p>'+tr(...p.detail)+'</p><div class="tags">'+p.tags.map(t=>'<span class="tag">'+t+'</span>').join('')+'</div><p>'+p.compatibility+'</p></section>';
+}
+function apply(){document.title=tr('水晶的个人主页','Amethyst’s Homepage');$('.brand').textContent=siteName();$('#site-footer').textContent=siteName()+' © 2026';document.documentElement.lang=language==='zh'?'zh-CN':'en';$('#lang').textContent=tr('EN','中文');$('#lang').title=language==='zh'?'English':'中文';if(!url)$('#track').textContent=tr('选择本地音乐','Choose local music');render()}
 $('#lang').onclick=()=>{language=language==='zh'?'en':'zh';localStorage.setItem('sjsj-lang',language);apply()};
-function projectCard(p){return '<a class="project-link" href="#/projects/'+p.id+'"><article class="project"><div class="project-cover">'+icon('moon')+'</div><h2 class="project-name">'+p.name+'</h2><p>'+tr('Minecraft 皮肤与 Lunar Client 饰品的交互式 3D 预览工具。','Interactive 3D preview for Minecraft skins and Lunar Client cosmetics.')+'</p><div class="tags">'+p.tags.map(t=>'<span class="tag">'+t+'</span>').join('')+'</div><div class="actions">'+tr('查看项目详情','View project')+' '+icon('right')+'</div></article></a>'}
-function activity(){return '<div class="timeline"><strong>2026.12.08</strong><p>'+tr('个人主页开始建设 · 冰银白视觉方案','Personal workspace initiated · Ice Silver design')+'</p><strong>2026.12.07</strong><p>'+tr('Lunar Viewer 项目开发与迭代','Lunar Viewer development and iteration')+'</p></div>'}
+function projectCard(p){return '<a class="project-link" href="#/projects/'+p.id+'"><article class="project">'+projectPreview(p)+'<h2 class="project-name">'+projectName(p)+'</h2><p>'+tr(...p.description)+'</p><div class="tags">'+p.tags.map(t=>'<span class="tag">'+t+'</span>').join('')+'</div><div class="actions">'+tr('查看项目详情','View project')+' '+icon('right')+'</div></article></a>'}
+function activity(){return '<div class="timeline"><strong>2026.12.09</strong><p>'+tr('个人主页主题改版，升级视觉与交互。','Refreshed the homepage theme, visuals and interactions.')+'</p><strong>2026.12.08</strong><p>'+tr('个人主页开始建设 · 冰银白视觉方案','Personal workspace initiated · Ice Silver design')+'</p><strong>2026.12.07</strong><p>'+tr('Lunar Viewer 项目开发与迭代','Lunar Viewer development and iteration')+'</p><strong>2026.10.31</strong><p>'+tr('开发了两个 AstrBot 插件「聊天开关」和「帮你管住你的钱包」。','Developed two AstrBot plugins, Chat Switch and Wallet Guard.')+'</p></div>'}
 const albumCaptions=['边打歌边哭 空悲切','音游痴的steam游戏墙belike','嗯对其实是个MC十年牢玩家','哦对的对的AI娘可爱捏','依旧展示我的65绯绯狐'];
 let albumTimer;
 function albumMarkup(){
@@ -193,9 +210,10 @@ function landing(){
     </div>
   </section>`;
 }
-let typingTimer;
+let typingTimer, greetingTimer;
 function setupWelcome(){
   clearTimeout(typingTimer);
+  clearTimeout(greetingTimer);
   const name=$('#typed-name');
   if(!name)return;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -214,15 +232,30 @@ function setupWelcome(){
   }
   type();
   const portrait=$('.portrait-frame');
+  const greetings=tr(['嗨，你好呀！','摸摸我吧～','今天也要开心哦'],['Hello there!','Pat my head!','Have a lovely day!']);
+  let greeting=0;
+  if(!reduced.matches){
+    function greet(){
+      if(!document.hidden&&!document.querySelector('dialog[open]')){
+        const bubble=document.createElement('span');
+        bubble.className='portrait-greeting';
+        bubble.setAttribute('aria-hidden','true');
+        bubble.textContent=greetings[greeting++%greetings.length];
+        portrait.append(bubble);
+        setTimeout(()=>bubble.remove(),3400);
+      }
+      greetingTimer=setTimeout(greet,13000+Math.random()*7000);
+    }
+    greetingTimer=setTimeout(greet,4200);
+  }
   portrait.onclick=()=>{
     if(reduced.matches)return;
-    portrait.getAnimations().forEach(animation=>animation.cancel());
+    if(portrait.getAnimations().some(animation=>animation.playState==='running'&&!(animation instanceof CSSTransition)))return;
     portrait.animate([
       {transform:'scale(1)'},
       {transform:'scale(1.025,.94)',offset:.24},
-      {transform:'scale(.99,1.02)',offset:.57},
       {transform:'scale(1)'}
-    ],{duration:490,easing:'ease-out'});
+    ],{duration:340,easing:'ease-out'});
     for(let i=0;i<3;i++){
       const bubble=document.createElement('i');
       bubble.className='pat-bubble';
@@ -274,8 +307,9 @@ function render(){
   $('#site-footer').hidden=path==='/';
   let html='';
   if(path==='/')html=landing();
-else if(path==='/projects'){html='<section class="glass panel page"><div class="eyebrow">PROJECT INDEX</div><h2>'+tr('所有项目','All projects')+'</h2><div class="filters"><button data-cat="all">'+tr('全部','All')+'</button><button data-cat="web">Web</button><button data-cat="design">'+tr('设计','Design')+'</button><input class="search" id="search" aria-label="Search" placeholder="'+tr('搜索项目','Search projects')+'"></div><div id="results"></div></section>'}
-else if(path==='/projects/lunar-viewer'){const p=projects[0];html='<section class="glass panel page"><a href="#/projects">'+icon('left')+' '+tr('返回项目','Back to projects')+'</a><div class="project-cover detail-cover">'+icon('moon')+'</div><div class="eyebrow">PROJECT / 01</div><h1 class="project-name detail-title">Lunar Viewer</h1><p>'+tr('通过玩家名称查询并预览 Minecraft 皮肤与 Lunar Client 饰品，探索个性化 3D 角色展示。','Look up players and explore their Minecraft skins and Lunar Client cosmetics in 3D.')+'</p><div class="tags">'+p.tags.map(t=>'<span class="tag">'+t+'</span>').join('')+'</div><div class="actions"><a class="pill" href="'+p.live+'" target="_blank" rel="noopener">'+icon('external')+tr('访问项目网站','Visit website')+'</a><a class="pill" href="'+p.source+'" target="_blank" rel="noopener">'+icon('code')+tr('查看源代码','View source')+'</a></div></section>'}
+else if(path==='/projects'){html='<section class="glass panel page"><div class="eyebrow">PROJECT INDEX</div><h2>'+tr('所有项目','All projects')+'</h2><div class="filters"><button data-cat="all">'+tr('全部','All')+'</button><button data-cat="web">Web</button><button data-cat="astrbot">AstrBot</button><input class="search" id="search" aria-label="Search" placeholder="'+tr('搜索项目','Search projects')+'"></div><div id="results"></div></section>'}
+else if(path==='/projects/lunar-viewer'){const p=projects[0];html='<section class="glass panel page"><a href="#/projects">'+icon('left')+' '+tr('返回项目','Back to projects')+'</a>'+projectPreview(p)+'<div class="eyebrow">PROJECT / 01</div><h1 class="project-name detail-title">Lunar Viewer</h1><p>'+tr('通过玩家名称查询并预览 Minecraft 皮肤与 Lunar Client 饰品，探索个性化 3D 角色展示。','Look up players and explore their Minecraft skins and Lunar Client cosmetics in 3D.')+'</p><div class="tags">'+p.tags.map(t=>'<span class="tag">'+t+'</span>').join('')+'</div><div class="actions"><a class="pill" href="'+p.live+'" target="_blank" rel="noopener">'+icon('external')+tr('访问项目网站','Visit website')+'</a><a class="pill" href="'+p.source+'" target="_blank" rel="noopener">'+icon('code')+tr('查看源代码','View source')+'</a></div></section>'}
+else if(projects.some(p=>p.category==='astrbot'&&path==='/projects/'+p.id))html=pluginPage(projects.find(p=>path==='/projects/'+p.id));
 else if(path==='/activity'){html='<section class="glass panel page"><div class="eyebrow">CHANGELOG</div><h2>'+tr('个人动态','Activity')+'</h2>'+activity()+'</section>'}
 else if(path==='/guestbook'){
   html='<section class="glass panel page message-wall"><h2>'+tr('留言墙','Guestbook')+'</h2><p>'+tr('这里显示保存在当前浏览器的留言。','This wall shows messages saved in this browser.')+'</p><div id="guest-stream" class="guest-stream" aria-hidden="true"></div><button id="wall-write" type="button">'+tr('写留言','Write a message')+'</button><ol id="wall-list" class="guest-list wall-list"></ol></section>';
@@ -283,7 +317,7 @@ else if(path==='/guestbook'){
 else if(path==='/album')html=albumMarkup();
 else if(path==='/about'){html='<section class="glass panel page"><img class="avatar" src="avatar.jpg" width="256" height="256" alt="'+siteName()+'"><h2>'+siteName()+'</h2><p>'+tr('一个记录创意与开发项目的个人空间。','A personal space for creative and development projects.')+'</p><div class="profile-links">'+profileLinks.map(([name,href,en])=>'<a class="pill" href="'+href+'" target="_blank" rel="noopener noreferrer">'+tr(name,en||name)+' '+icon('external')+'</a>').join('')+'</div></section>'}
 else{html='<section class="glass panel page"><h2>404</h2><a href="#/">Home</a></section>'}
-$('#view').innerHTML='<div class="view">'+html+'</div>';setupWelcome();setupAlbum();document.dispatchEvent(new Event('viewrender'));if(path==='/projects'){const update=()=>{$('#results').innerHTML=projects.filter(p=>(category==='all'||p.category===category)&&[p.name,...p.tags].join(' ').toLowerCase().includes(query.toLowerCase())).map(projectCard).join('')||'<p>'+tr('暂无匹配项目','No matching projects')+'</p>';document.querySelectorAll('[data-cat]').forEach(b=>b.classList.toggle('active',b.dataset.cat===category))};$('#search').value=query;$('#search').oninput=e=>{query=e.target.value;update()};document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{category=b.dataset.cat;update()});update()}}
+$('#view').innerHTML='<div class="view">'+html+'</div>';setupWelcome();setupAlbum();document.dispatchEvent(new Event('viewrender'));if(path==='/projects'){const update=()=>{$('#results').innerHTML=projects.filter(p=>(category==='all'||p.category===category)&&[p.name,p.english,...p.tags].join(' ').toLowerCase().includes(query.toLowerCase())).map(projectCard).join('')||'<p>'+tr('暂无匹配项目','No matching projects')+'</p>';document.querySelectorAll('[data-cat]').forEach(b=>b.classList.toggle('active',b.dataset.cat===category))};$('#search').value=query;$('#search').oninput=e=>{query=e.target.value;update()};document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{category=b.dataset.cat;update()});update()}}
 let navigationId=0;
 window.addEventListener('hashchange',async()=>{
   const id=++navigationId;

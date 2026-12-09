@@ -814,3 +814,23 @@ button.portrait-frame,button.portrait-frame:hover {
   #typed-name::after {display:none;}
   .intro-links a:first-child::before {animation:none;}
 }
+
+button.portrait-frame:active { transform:none; }
+.portrait-greeting {
+  position:absolute; top:3%; left:0; padding:10px 16px;
+  border:1px solid #fffc; border-radius:22px 22px 5px 22px;
+  background:linear-gradient(140deg,#fffdf5ed,#eee1ffde);
+  color:#553f71; font-size:15px; box-shadow:0 8px 25px #80588b25;
+  pointer-events:none; animation:greet 3.4s ease both;
+}
+@keyframes greet {
+  0% { opacity:0; transform:translateY(9px) scale(.9); }
+  12%,82% { opacity:1; transform:translateY(0) scale(1); }
+  100% { opacity:0; transform:translateY(-9px); }
+}
+.project-cover:has(img) { display:block; min-height:0; background:transparent; margin-block:18px; }
+.project-cover img { display:block; width:100%; height:auto; }
+.preview-chat-switch,.preview-wallet-guard { aspect-ratio:898/297.5; }
+.preview-wallet-guard img { transform:translateY(-50%); }
+#results .project-link { margin-top:28px; }
+@media(prefers-reduced-motion:reduce){.portrait-greeting{display:none}}
