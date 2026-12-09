@@ -609,7 +609,7 @@ $('#guest-form').addEventListener('submit',async event=>{
   const nameField=$('#guest-name'), messageField=$('#guest-message');
   const visibility=$('#guest-visibility');
   const nickname=nameField.value.trim(), message=messageField.value.trim();
-  const isPublic=visibility.value==='public';
+  const isPublic=visibility.querySelector(':checked').value==='public';
   if(!nickname || !message){
     (nickname?messageField:nameField).focus();
     return;
@@ -665,8 +665,10 @@ apply = function () {
   $('#guest-wall-link').textContent=tr('打开留言墙 ↗','Open guestbook wall ↗');
   $('#guest-label').textContent = tr('留言内容', 'Your message');
   $('#guest-visibility-label').textContent=tr('可见范围','Visibility');
-  $('#guest-visibility').options[0].textContent=tr('悄悄话 · 仅站长可见','Private · Site owner only');
-  $('#guest-visibility').options[1].textContent=tr('公开 · 显示在留言墙','Public · Shown on the wall');
+  $('#guest-private-label').textContent=tr('悄悄话','Private');
+  $('#guest-private-help').textContent=tr('仅站长可见','Site owner only');
+  $('#guest-public-label').textContent=tr('公开留言','Public');
+  $('#guest-public-help').textContent=tr('显示在留言墙','Shown on the wall');
   $('#guest-retry').textContent=tr('重新检查','Check again');
   $('#guest-note').textContent=tr('发送失败时，草稿会留在当前页面。','If sending fails, your draft stays on this page.');
   updateGuestStatus();

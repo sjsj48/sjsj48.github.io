@@ -985,3 +985,22 @@ body {
     max-width:100%;
   }
 }
+
+.guest-visibility { border:0; padding:0; margin:4px 0 0; min-inline-size:0; }
+.guest-visibility legend { padding:0; margin-bottom:8px; font-weight:650; }
+.guest-visibility-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.guest-visibility-options label { position:relative; cursor:pointer; margin:0; }
+#guest-form .guest-visibility input { position:absolute; inset:0; margin:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+.visibility-card {
+  display:grid; gap:2px; height:100%; padding:10px 12px; border-radius:16px;
+  background:#ffffff68; border:1px solid #ffffffbf; color:#4c3c63;
+  box-shadow:inset 0 1px 2px #fffd; transition:background .2s,box-shadow .2s,border-color .2s;
+}
+.visibility-card small { color:#645772; font-weight:400; line-height:1.35; }
+.guest-visibility input:checked + .visibility-card {
+  background:linear-gradient(145deg,#fcf4ff,#e4d5f7 62%,#d4c5ef);
+  border-color:#ad93cd;
+  box-shadow:inset 0 1px 2px #fff,0 4px 12px #906fbd30;
+}
+.guest-visibility input:focus-visible + .visibility-card { outline:2px solid #755694; outline-offset:2px; }
+.guest-visibility:disabled { opacity:.7; }
