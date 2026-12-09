@@ -115,7 +115,7 @@ function landing(){
       <h1 aria-label="Hi, ${tr('我是水晶水晶','I’m Amethyst')}">Hi,<br><span class="name-line">${tr('我是','I’m ')}<span id="typed-name">${siteName()}</span></span></h1>
       <p class="signature">${tr('创造、探索、记录。','Create, explore, document.')}</p>
       <p class="intro-note">${tr('我在这里分享做过的项目、喜欢的游戏，还有一些日常片段。','A collection of my projects, the games I love and moments from everyday life.')}</p>
-      <div class="interests"><span>Minecraft</span><span>${tr('音乐游戏','Rhythm games')}</span><span>Web</span></div>
+      <div class="interests"><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10"/></svg>Minecraft</span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 17V5l11-2v12M9 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0M20 15a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>${tr('音乐游戏','Rhythm games')}</span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg>Web</span></div>
       <div class="intro-links"><a href="#/projects">${tr('查看项目','Projects')} ${icon('right')}</a><a href="#/about">${tr('关于我','About me')}</a></div>
     </div>
     <div class="portrait-scene">
@@ -147,19 +147,20 @@ function setupWelcome(){
   }
   type();
   const portrait=$('.portrait-frame');
-  const greetings=tr(['嗨，你好呀！','摸摸我吧～','今天也要开心哦'],['Hello there!','Pat my head!','Have a lovely day!']);
-  let greeting=0;
+  const greetings=tr(['嗨，你好呀！','摸摸我吧～','今天也要开心哦','看看我的相册？'],['Hello there!','Pat my head!','Have a lovely day!','See my photos?']);
+  let greeting=Math.floor(Math.random()*greetings.length);
   if(!reduced.matches){
     function greet(){
       if(!document.hidden&&!document.querySelector('dialog[open]')){
         const bubble=document.createElement('span');
         bubble.className='portrait-greeting';
         bubble.setAttribute('aria-hidden','true');
-        bubble.textContent=greetings[greeting++%greetings.length];
+        bubble.textContent=greetings[greeting];
+        greeting=(greeting+1+Math.floor(Math.random()*(greetings.length-1)))%greetings.length;
         portrait.append(bubble);
         setTimeout(()=>bubble.remove(),3400);
       }
-      greetingTimer=setTimeout(greet,13000+Math.random()*7000);
+      greetingTimer=setTimeout(greet,8000+Math.random()*7000);
     }
     greetingTimer=setTimeout(greet,4200);
   }
@@ -235,7 +236,7 @@ else if(path==='/about'){
     '<p>一名卑微女大，也是一名随缘更新的 UP 与独立网页项目开发者，主要使用 Codex 和 DSH 协助开发。</p><p>没什么特别的爱好，平时没事就打打游戏，喜欢玩方块人、打各种音游，<del>（总是忍不住促销时在 Steam 买游戏）</del>，偶尔也会在 B 站直播《Minecraft》和《崩坏：星穹铁道》。</p><p>曾经是一名音游谱师和作曲家（已放弃），热爱把自己的小创意变成作品。</p>',
     '<p>I’m a university student, an occasional video creator and an indie web developer. I build my projects with help from Codex and DSH.</p><p>I spend my free time playing Minecraft and rhythm games <del>(and buying games whenever Steam has a sale)</del>. Sometimes I stream Minecraft and Honkai: Star Rail on Bilibili.</p><p>I used to make rhythm game charts and compose music. These days I love turning little ideas into things I can share.</p>'
   );
-  html='<section class="glass panel page bio"><img class="avatar" src="avatar.jpg" width="256" height="256" alt="'+siteName()+'"><h2>'+siteName()+'</h2>'+intro+'</section><section class="glass panel page"><h2>'+tr('个人链接','Find me online')+'</h2><div class="profile-links">'+profileLinks.map(([name,href,en])=>'<a class="pill" href="'+href+'" target="_blank" rel="noopener noreferrer">'+tr(name,en||name)+' '+icon('external')+'</a>').join('')+'</div></section>';
+  html='<section class="glass panel page bio"><div><img class="avatar" src="avatar.jpg" width="256" height="256" alt="'+siteName()+'"><h2>'+siteName()+'</h2>'+intro+'</div><img class="companion" src="companion.gif" width="480" height="480" alt="" /></section><section class="glass panel page"><h2>'+tr('个人链接','Find me online')+'</h2><div class="profile-links">'+profileLinks.map(([name,href,en])=>'<a class="pill" href="'+href+'" target="_blank" rel="noopener noreferrer">'+tr(name,en||name)+' '+icon('external')+'</a>').join('')+'</div></section>';
 }
 else{html='<section class="glass panel page"><h2>404</h2><a href="#/">Home</a></section>'}
 $('#view').innerHTML='<div class="view">'+html+'</div>';setupWelcome();setupAlbum();document.dispatchEvent(new Event('viewrender'));if(path==='/projects'){const update=()=>{$('#results').innerHTML=projects.filter(p=>(category==='all'||p.category===category)&&[p.name,p.english,...p.tags].join(' ').toLowerCase().includes(query.toLowerCase())).map(projectCard).join('')||'<p>'+tr('暂无匹配项目','No matching projects')+'</p>';document.querySelectorAll('[data-cat]').forEach(b=>b.classList.toggle('active',b.dataset.cat===category))};$('#search').value=query;$('#search').oninput=e=>{query=e.target.value;update()};document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{category=b.dataset.cat;update()});update()}}
@@ -357,13 +358,10 @@ let drag;
 let suppressClick = false;
 
 const tip=$('#orb-tip');
-const tipKey='amethyst-tools-intro-seen';
 let tipSeen=false;
-try { tipSeen=localStorage.getItem(tipKey)==='yes'; } catch {}
 $('#orb-tip-dismiss').onclick=()=>{
   tipSeen=true;
   tip.hidden=true;
-  try { localStorage.setItem(tipKey,'yes'); } catch {}
   trigger.focus({preventScroll:true});
 };
 function updateDirection() {
@@ -635,3 +633,10 @@ document.addEventListener('click',resumeFromInteraction,true);
 document.addEventListener('keydown',resumeFromInteraction,true);
 updateDockAudio();
 audio.play().catch(()=>{});
+
+const pageScroller=document.querySelector('.site-scroll');
+function updateHeader(){
+  document.querySelector('.masthead').classList.toggle('raised',pageScroller.scrollTop>24);
+}
+pageScroller.addEventListener('scroll',updateHeader,{passive:true});
+updateHeader();
