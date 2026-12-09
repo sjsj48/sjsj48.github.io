@@ -1,10 +1,6 @@
 const $=s=>document.querySelector(s);
 const shapes={home:'<path d="M3 10 12 3l9 7v9a2 2 0 0 1-2 2h-4v-6a3 3 0 0 0-6 0v6H5a2 2 0 0 1-2-2z"/>',projects:'<rect x="3" y="3" width="7" height="7" rx="2.3"/><rect x="14" y="3" width="7" height="7" rx="2.3"/><rect x="3" y="14" width="7" height="7" rx="2.3"/><rect x="14" y="14" width="7" height="7" rx="2.3"/>',activity:'<path d="M3 12h4l3-7 4 14 3-7h4"/>',about:'<circle cx="12" cy="7" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',moon:'<path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z"/><path d="m17 2 1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',language:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-5 5-5 13 0 18m0-18c5 5 5 13 0 18"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="4"/><path d="M7 3v4m10-4v4M3 10h18m-13 4h1m6 0h1m-8 3h1"/>',left:'<path d="m15 5-7 7 7 7"/>',right:'<path d="m9 5 7 7-7 7"/>',external:'<path d="M13 4h7v7m0-7-9 9M20 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h4"/>',album:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 17 5-5 4 4 3-3 4 4"/>',code:'<rect x="3" y="4" width="18" height="16" rx="4"/><path d="m7 9 3 3-3 3m6 0h4"/>',music:'<path d="M10 18V5l10-2v13M10 8l10-2"/><ellipse cx="6.5" cy="18" rx="3.5" ry="2.5"/><ellipse cx="16.5" cy="16" rx="3.5" ry="2.5"/>',play:'<path d="m9 5 11 7-11 7z" fill="currentColor" stroke="none"/>',pause:'<path d="M9 5v14m6-14v14" stroke-width="4"/>'};
 const icon=k=>'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">'+shapes[k]+'</svg>';
-let calendarOffset=0,calendarOpen=true;
-function widgets(){
-  return '<section class="glass widget home-time"><div class="widget-head">'+tr('本地时间','Local time')+icon('clock')+'</div><div class="clock-time" id="clock"></div><p id="date"></p><details class="home-calendar"'+(calendarOpen?' open':'')+'><summary>'+tr('日历与节日倒数','Calendar and countdowns')+'</summary><div class="widget-head"><span id="month"></span><div class="calendar-controls"><button id="prev" aria-label="'+tr('上个月','Previous month')+'">'+icon('left')+'</button><button id="next" aria-label="'+tr('下个月','Next month')+'">'+icon('right')+'</button></div></div><div class="calendar-grid" id="calendar"></div><div class="countdowns" id="countdowns"></div></details></section>';
-}
 function tick(){
   const clock=$('#clock');
   if(!clock)return;
@@ -19,12 +15,12 @@ function tick(){
       for(const part of clock.children)part.setAttribute('aria-hidden','true');
     }
     clock.querySelectorAll('i').forEach((slot,i)=>{
-      if(slot.textContent===digits[i])return;
-      const outgoing=slot.textContent;
+      const outgoing=slot.firstElementChild?.textContent;
+      if(outgoing===digits[i])return;
       const incoming=document.createElement('span');
       incoming.textContent=digits[i];
       slot.replaceChildren(incoming);
-      if(outgoing&&i<4&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      if(outgoing&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
         const old=document.createElement('span');
         old.textContent=outgoing;
         old.className='time-out';
@@ -34,90 +30,9 @@ function tick(){
       }
     });
   }
-  const label=now.toLocaleDateString(locale,{month:'long',day:'numeric',weekday:'long'});
+  const label=now.toLocaleDateString(locale,{year:'numeric',month:'long',day:'numeric',weekday:'long'});
   const date=$('#date');
-  if(date.textContent!==label){
-    const refresh=!!date.textContent;
-    date.textContent=label;
-    if(refresh)calendar();
-  }
-}
-const holidays=[
-  [0,1,'元旦','New Year’s Day'],
-  [1,14,'情人节','Valentine’s Day'],
-  [2,8,'妇女节','Women’s Day'],
-  [2,12,'植树节','Arbor Day'],
-  [3,22,'地球日','Earth Day'],
-  [4,1,'劳动节','Labour Day'],
-  [5,1,'儿童节','Children’s Day'],
-  [7,1,'建军节','Army Day'],
-  [8,10,'教师节','Teachers’ Day'],
-  [9,1,'国庆节','China National Day'],
-  [9,31,'万圣节','Halloween'],
-  [11,24,'平安夜','Christmas Eve'],
-  [11,25,'圣诞节','Christmas Day']
-];
-// Dates cross-checked with the Hong Kong Observatory Gregorian–lunar conversion tables.
-const traditionalNames=[
-  ['腊八节','Laba Festival'],['除夕','Lunar New Year’s Eve'],['春节','Spring Festival'],
-  ['元宵节','Lantern Festival'],['清明节','Qingming'],['端午节','Dragon Boat'],
-  ['七夕','Qixi'],['中秋节','Mid-Autumn'],['重阳节','Double Ninth']
-];
-const traditionalDates={
-  2026:['1/26','2/16','2/17','3/3','4/5','6/19','8/19','9/25','10/18'],
-  2027:['1/15','2/5','2/6','2/20','4/5','6/9','8/8','9/15','10/8']
-};
-const ordinal=(year,month,day)=>Date.UTC(year,month,day)/86400000;
-function calendar(){
-  const grid=$('#calendar');
-  if(!grid)return;
-  const now=new Date();
-  const monthStart=new Date(now.getFullYear(),now.getMonth()+calendarOffset,1);
-  const year=monthStart.getFullYear(), month=monthStart.getMonth();
-  $('#month').textContent=monthStart.toLocaleDateString(language==='zh'?'zh-CN':'en-US',{year:'numeric',month:'short'});
-  const weekdays=language==='zh'?['日','一','二','三','四','五','六']:['S','M','T','W','T','F','S'];
-  let out=weekdays.map(day=>'<span class="weekday">'+day+'</span>').join('');
-  out+='<span></span>'.repeat(monthStart.getDay());
-  const count=new Date(year,month+1,0).getDate();
-  const thisMonth=holidays.filter(([m])=>m===month);
-  for(let day=1;day<=count;day++){
-    const today=year===now.getFullYear()&&month===now.getMonth()&&day===now.getDate();
-    const fixed=thisMonth.find(([,d])=>d===day)?.slice(2);
-    const index=traditionalDates[year]?.indexOf((month+1)+'/'+day);
-    const traditional=index>=0?traditionalNames[index]:null;
-    const label=[fixed,traditional].filter(Boolean).map(names=>tr(...names)).join(' · ');
-    out+='<div class="calendar-day'+(today?' day-today':'')+(label?' day-holiday':'')+'"'+(label?' title="'+label+'"':'')+'><span class="day-number">'+day+'</span>'+(label?'<small>'+label+'</small>':'')+'</div>';
-  }
-  grid.innerHTML=out;
-  const today=ordinal(now.getFullYear(),now.getMonth(),now.getDate());
-  $('#countdowns').replaceChildren(...[[11,25,'圣诞节','Christmas'],[0,1,'元旦','New Year']].map(([m,d,zh,en])=>{
-    let target=ordinal(now.getFullYear(),m,d);
-    if(target<today)target=ordinal(now.getFullYear()+1,m,d);
-    const days=target-today;
-    const item=document.createElement('div');
-    const value=days===0?tr('今天','Today'):tr(days+' 天',days+(days===1?' day':' days'));
-    item.innerHTML='<span>'+tr('距离'+zh+(days===0?'':'还有'),en)+'</span><strong>'+value+'</strong>';
-    return item;
-  }));
-}
-function shiftMonth(direction){
-  calendarOffset+=direction;
-  calendar();
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  const grid=$('#calendar');
-  grid.getAnimations().forEach(animation=>animation.cancel());
-  grid.animate([
-    {opacity:.25,transform:'translateX('+(direction*16)+'px)'},
-    {opacity:1,transform:'translateX(0)'}
-  ],{duration:280,easing:'cubic-bezier(.2,.7,.25,1)'});
-}
-function setupWidgets(){
-  if(!$('#calendar'))return;
-  tick();
-  calendar();
-  $('.home-calendar').ontoggle=event=>{calendarOpen=event.currentTarget.open;};
-  $('#prev').onclick=()=>shiftMonth(-1);
-  $('#next').onclick=()=>shiftMonth(1);
+  if(date.textContent!==label)date.textContent=label;
 }
 setInterval(tick,1000);
 let language=localStorage.getItem('sjsj-lang')||'zh',category='all',query='',url;
@@ -125,11 +40,11 @@ const tr=(zh,en)=>language==='zh'?zh:en;
 const siteName=()=>tr('水晶水晶','Amethyst');
 const profileLinks=[['GitHub','https://github.com/sjsj48'],['哔哩哔哩','https://space.bilibili.com/1524785518','Bilibili'],['X','https://x.com/B0DFCE'],['网易云音乐','https://music.163.com/#/user/home?id=3393844911','NetEase Cloud Music'],['Discord','https://discord.com/users/1390138144413716521']];
 const projects=[{description:['Minecraft 皮肤与 Lunar Client 饰品的交互式 3D 预览工具。','Interactive 3D preview for Minecraft skins and Lunar Client cosmetics.'],id:'lunar-viewer',name:'Lunar Viewer',category:'web',tags:['Minecraft','3D','Web'],live:'https://sjsj48.github.io/sjsj48-Lunar-Viewer/',source:'https://github.com/sjsj48/sjsj48-Lunar-Viewer'},
-  {id:'chat-switch',name:'聊天开关',english:'Chat Switch',category:'astrbot',tags:['AstrBot','QQ','v1.3.0'],
+  {id:'chat-switch',download:'downloads/astrbot_plugin_chat_switch-v1.3.0.zip',name:'聊天开关',english:'Chat Switch',category:'astrbot',tags:['AstrBot','QQ','v1.3.0'],
    description:['按群号或 QQ 号独立控制机器人回复，也可以一次开关所有会话。','Control bot replies per QQ user or group, or toggle every conversation at once.'],
    detail:['通过 /lt 管理会话，支持查看状态、封禁和解除封禁。使用 /lt on all 或 /lt off all 批量切换。','Use /lt to check status, ban or unban. Switch all conversations with /lt on all or /lt off all.'],
    compatibility:'AstrBot ≥ 4.16, < 5 · aiocqhttp'},
-  {id:'wallet-guard',name:'帮你管住你的钱包',english:'Wallet Guard',category:'astrbot',tags:['AstrBot','LLM','v1.0.3'],
+  {id:'wallet-guard',download:'downloads/astrbot_plugin_wallet_guard-v1.0.3.zip',name:'帮你管住你的钱包',english:'Wallet Guard',category:'astrbot',tags:['AstrBot','LLM','v1.0.3'],
    description:['为大模型对话设置每日人民币消费限额。达到限额时自动暂停，由管理员决定是否继续。','Set a daily CNY spending limit for LLM conversations. At the limit, chats pause until an administrator decides whether to continue.'],
    detail:['管理员可以用 /wallet set 设置限额，用 /wallet status 查看状态，用 /wallet continue 恢复对话。','Administrators can set the limit with /wallet set, check /wallet status and resume with /wallet continue.'],
    compatibility:'AstrBot ≥ 4.13, < 5 · QQ / Telegram / Discord / Slack / WebChat'}
@@ -140,7 +55,7 @@ function projectPreview(p){
 }
 function projectName(p){return tr(p.name,p.english||p.name);}
 function pluginPage(p){
-  return '<section class="glass panel page"><a href="#/projects">'+icon('left')+tr('返回项目','Back to projects')+'</a>'+projectPreview(p)+'<h1 class="detail-title">'+projectName(p)+'</h1><p>'+tr(...p.description)+'</p><p>'+tr(...p.detail)+'</p><div class="tags">'+p.tags.map(t=>'<span class="tag">'+t+'</span>').join('')+'</div><p>'+p.compatibility+'</p></section>';
+  return '<section class="glass panel page"><a href="#/projects">'+icon('left')+tr('返回项目','Back to projects')+'</a>'+projectPreview(p)+'<h1 class="detail-title">'+projectName(p)+'</h1><p>'+tr(...p.description)+'</p><p>'+tr(...p.detail)+'</p><div class="tags">'+p.tags.map(t=>'<span class="tag">'+t+'</span>').join('')+'</div><p>'+p.compatibility+'</p><a class="pill plugin-download" href="'+p.download+'" download>'+tr('下载安装包','Download plugin')+' · ZIP</a></section>';
 }
 function apply(){document.title=tr('水晶的个人主页','Amethyst’s Homepage');$('.brand').textContent=siteName();$('#site-footer').textContent=siteName()+' © 2026';document.documentElement.lang=language==='zh'?'zh-CN':'en';$('#lang').textContent=tr('EN','中文');$('#lang').title=language==='zh'?'English':'中文';if(!url)$('#track').textContent=tr('选择本地音乐','Choose local music');render()}
 $('#lang').onclick=()=>{language=language==='zh'?'en':'zh';localStorage.setItem('sjsj-lang',language);apply()};
@@ -315,7 +230,13 @@ else if(path==='/guestbook'){
   html='<section class="glass panel page message-wall"><h2>'+tr('留言墙','Guestbook')+'</h2><p>'+tr('这里显示保存在当前浏览器的留言。','This wall shows messages saved in this browser.')+'</p><div id="guest-stream" class="guest-stream" aria-hidden="true"></div><button id="wall-write" type="button">'+tr('写留言','Write a message')+'</button><ol id="wall-list" class="guest-list wall-list"></ol></section>';
 }
 else if(path==='/album')html=albumMarkup();
-else if(path==='/about'){html='<section class="glass panel page"><img class="avatar" src="avatar.jpg" width="256" height="256" alt="'+siteName()+'"><h2>'+siteName()+'</h2><p>'+tr('一个记录创意与开发项目的个人空间。','A personal space for creative and development projects.')+'</p><div class="profile-links">'+profileLinks.map(([name,href,en])=>'<a class="pill" href="'+href+'" target="_blank" rel="noopener noreferrer">'+tr(name,en||name)+' '+icon('external')+'</a>').join('')+'</div></section>'}
+else if(path==='/about'){
+  const intro=tr(
+    '<p>一名卑微女大，也是一名随缘更新的 UP 与独立网页项目开发者，主要使用 Codex 和 DSH 协助开发。</p><p>没什么特别的爱好，平时没事就打打游戏，喜欢玩方块人、打各种音游，<del>（总是忍不住促销时在 Steam 买游戏）</del>，偶尔也会在 B 站直播《Minecraft》和《崩坏：星穹铁道》。</p><p>曾经是一名音游谱师和作曲家（已放弃），热爱把自己的小创意变成作品。</p>',
+    '<p>I’m a university student, an occasional video creator and an indie web developer. I build my projects with help from Codex and DSH.</p><p>I spend my free time playing Minecraft and rhythm games <del>(and buying games whenever Steam has a sale)</del>. Sometimes I stream Minecraft and Honkai: Star Rail on Bilibili.</p><p>I used to make rhythm game charts and compose music. These days I love turning little ideas into things I can share.</p>'
+  );
+  html='<section class="glass panel page bio"><img class="avatar" src="avatar.jpg" width="256" height="256" alt="'+siteName()+'"><h2>'+siteName()+'</h2>'+intro+'</section><section class="glass panel page"><h2>'+tr('个人链接','Find me online')+'</h2><div class="profile-links">'+profileLinks.map(([name,href,en])=>'<a class="pill" href="'+href+'" target="_blank" rel="noopener noreferrer">'+tr(name,en||name)+' '+icon('external')+'</a>').join('')+'</div></section>';
+}
 else{html='<section class="glass panel page"><h2>404</h2><a href="#/">Home</a></section>'}
 $('#view').innerHTML='<div class="view">'+html+'</div>';setupWelcome();setupAlbum();document.dispatchEvent(new Event('viewrender'));if(path==='/projects'){const update=()=>{$('#results').innerHTML=projects.filter(p=>(category==='all'||p.category===category)&&[p.name,p.english,...p.tags].join(' ').toLowerCase().includes(query.toLowerCase())).map(projectCard).join('')||'<p>'+tr('暂无匹配项目','No matching projects')+'</p>';document.querySelectorAll('[data-cat]').forEach(b=>b.classList.toggle('active',b.dataset.cat===category))};$('#search').value=query;$('#search').oninput=e=>{query=e.target.value;update()};document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{category=b.dataset.cat;update()});update()}}
 let navigationId=0;
@@ -427,10 +348,10 @@ const tools = $('#quick-tools');
 const trigger = $('#quick-trigger');
 const toolsPanel = $('#quick-panel');
 const dialog = $('#tool-dialog');
-const toolSections = [island, $('#guest-panel'), $('#calendar-panel')];
-$('#quick-calendar').innerHTML=icon('calendar');
-const toolButtons = [$('#quick-music'), $('#quick-guest'), $('#quick-calendar'), $('#quick-top')];
-const toolNames = [['音乐', 'Music'], ['留言', 'Guestbook'], ['日历与时间', 'Calendar and time'], ['回到顶部', 'Back to top']];
+const toolSections = [island, $('#guest-panel'), $('#clock-panel')];
+$('#quick-clock').innerHTML=icon('clock');
+const toolButtons = [$('#quick-music'), $('#quick-guest'), $('#quick-clock'), $('#quick-top')];
+const toolNames = [['音乐', 'Music'], ['留言', 'Guestbook'], ['本地时间', 'Local time'], ['回到顶部', 'Back to top']];
 let activeTool = 0;
 let drag;
 let suppressClick = false;
@@ -635,8 +556,7 @@ apply = function () {
   $('#orb-tip-dismiss').textContent=tr('我知道了','Got it');
   tip.hidden=tipSeen||!toolsPanel.hidden;
   updateDirection();
-  $('#calendar-panel').innerHTML=widgets();
-  setupWidgets();
+  tick();
   trigger.setAttribute('aria-label', tr('更多功能', 'More tools'));
   toolButtons.forEach((button, i) => {
     button.title = tr(...toolNames[i]);

@@ -762,7 +762,7 @@ header.masthead { background:#ffffff42!important; }
 .quick-tools[data-direction=up] .orb-tip::after { bottom:-6px; }
 .quick-tools[data-direction=down] .orb-tip { top:calc(100% + 15px); }
 .quick-tools[data-direction=down] .orb-tip::after { top:-6px; }
-@media(max-width:480px){ .site-bottom .dock-audio { width:calc(100vw - 104px); margin-right:56px; } }
+
 
 header.masthead { z-index:15; overflow:visible; }
 .masthead .main-tabs a { display:grid; place-items:center; min-height:42px; }
@@ -834,3 +834,26 @@ button.portrait-frame:active { transform:none; }
 .preview-wallet-guard img { transform:translateY(-50%); }
 #results .project-link { margin-top:28px; }
 @media(prefers-reduced-motion:reduce){.portrait-greeting{display:none}}
+
+/* Let the page background show through the centered spectrum. */
+.site-scroll { min-width:0; overflow-x:hidden; }
+.site-bottom { background:transparent; min-width:0; }
+.site-bottom .dock-audio { width:min(570px,calc(100% - 168px)); margin:0 auto; }
+.bio p { max-width:65ch; line-height:1.95; }
+.bio del { color:#756781; }
+.plugin-download { display:inline-flex; background:#e3d4fbab; color:#493365; margin-top:10px; }
+#clock-panel { text-align:center; padding:12px 0 18px; }
+#clock-panel .clock-time { justify-content:center; }
+@media(max-width:700px){
+  body { grid-template-rows:minmax(0,1fr); }
+  .site-bottom { position:fixed; inset:auto 0 0; background:transparent; pointer-events:none; }
+  .site-bottom .dock-audio { width:min(420px,calc(100% - 112px)); pointer-events:auto; }
+  .quick-tools:not(.orb-positioned) { bottom:calc(58px + env(safe-area-inset-bottom,0px)); }
+  .site-scroll .shell, .site-scroll .shell:has(.welcome) { padding-bottom:calc(86px + env(safe-area-inset-bottom,0px)); }
+  .welcome { grid-template-columns:minmax(0,1fr); }
+  .portrait-scene { min-width:0; width:min(92%,350px); margin-inline:auto; }
+  .portrait-frame { left:0; right:0; width:100%; }
+  .name-line { font-size:clamp(26px,8vw,44px); }
+}
+
+@media(max-width:700px){.site-scroll .shell { overflow-x:clip; }}
