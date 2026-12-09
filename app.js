@@ -180,18 +180,64 @@ function landing(){
   return `<section class="welcome">
     <div class="intro-copy">
       <div class="hello"><i></i>HELLO / 你好</div>
-      <h1>Hi,<br>${tr('我是水晶水晶','I’m Amethyst')}</h1>
+      <h1 aria-label="Hi, ${tr('我是水晶水晶','I’m Amethyst')}">Hi,<br><span class="name-line">${tr('我是','I’m ')}<span id="typed-name">${siteName()}</span></span></h1>
       <p class="signature">${tr('创造、探索、记录。','Create, explore, document.')}</p>
       <p class="intro-note">${tr('我在这里分享做过的项目、喜欢的游戏，还有一些日常片段。','A collection of my projects, the games I love and moments from everyday life.')}</p>
       <div class="interests"><span>Minecraft</span><span>${tr('音乐游戏','Rhythm games')}</span><span>Web</span></div>
       <div class="intro-links"><a href="#/projects">${tr('查看项目','Projects')} ${icon('right')}</a><a href="#/about">${tr('关于我','About me')}</a></div>
     </div>
     <div class="portrait-scene">
-      <div class="portrait-frame"><img src="hero-mint.png" width="1000" height="1000" alt="${siteName()}"></div>
+      <button type="button" class="portrait-frame" aria-label="${tr('摸摸头','Pat my head')}"><img src="hero-mint.png" width="1000" height="1000" alt=""></button>
       <i class="bubble"></i><i class="bubble"></i><i class="bubble"></i>
       <a class="photo-link glass" href="#/album">${icon('album')} ${tr('我的相册','My album')} ${icon('right')}</a>
     </div>
   </section>`;
+}
+let typingTimer;
+function setupWelcome(){
+  clearTimeout(typingTimer);
+  const name=$('#typed-name');
+  if(!name)return;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const names=['水晶水晶','sjsj','Crystal'];
+  let index=0;
+  let length=0;
+  let deleting=false;
+  function type(){
+    if(reduced.matches){name.textContent=siteName();return;}
+    length+=deleting?-1:1;
+    name.textContent=names[index].slice(0,length);
+    let delay=deleting?105:175;
+    if(length===names[index].length){deleting=true;delay=1700;}
+    else if(length===0){deleting=false;index=(index+1)%names.length;delay=300;}
+    typingTimer=setTimeout(type,delay);
+  }
+  type();
+  const portrait=$('.portrait-frame');
+  portrait.onclick=()=>{
+    if(reduced.matches)return;
+    portrait.getAnimations().forEach(animation=>animation.cancel());
+    portrait.animate([
+      {transform:'scale(1)'},
+      {transform:'scale(1.025,.94)',offset:.24},
+      {transform:'scale(.99,1.02)',offset:.57},
+      {transform:'scale(1)'}
+    ],{duration:490,easing:'ease-out'});
+    for(let i=0;i<3;i++){
+      const bubble=document.createElement('i');
+      bubble.className='pat-bubble';
+      bubble.setAttribute('aria-hidden','true');
+      bubble.style.left=(32+i*17)+'%';
+      portrait.append(bubble);
+      const drift=(i-1)*32;
+      const rise=bubble.animate([
+        {opacity:0,transform:'scale(.45)'},
+        {opacity:1,offset:.25},
+        {opacity:0,transform:'translate('+drift+'px,-75px) scale(1.15)'}
+      ],{duration:950,delay:i*75,easing:'ease-out'});
+      rise.onfinish=()=>bubble.remove();
+    }
+  };
 }
 function positionLens(){
   const nav=$('#nav');
@@ -214,7 +260,7 @@ function updateTabs(path){
     }
     link.querySelector('span').textContent=label;
     link.setAttribute('aria-label',label);
-    link.title=label;
+
     if(path===route||(route!=='/'&&path.startsWith(route+'/')))link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
   });
@@ -237,7 +283,7 @@ else if(path==='/guestbook'){
 else if(path==='/album')html=albumMarkup();
 else if(path==='/about'){html='<section class="glass panel page"><img class="avatar" src="avatar.jpg" width="256" height="256" alt="'+siteName()+'"><h2>'+siteName()+'</h2><p>'+tr('一个记录创意与开发项目的个人空间。','A personal space for creative and development projects.')+'</p><div class="profile-links">'+profileLinks.map(([name,href,en])=>'<a class="pill" href="'+href+'" target="_blank" rel="noopener noreferrer">'+tr(name,en||name)+' '+icon('external')+'</a>').join('')+'</div></section>'}
 else{html='<section class="glass panel page"><h2>404</h2><a href="#/">Home</a></section>'}
-$('#view').innerHTML='<div class="view">'+html+'</div>';setupAlbum();document.dispatchEvent(new Event('viewrender'));if(path==='/projects'){const update=()=>{$('#results').innerHTML=projects.filter(p=>(category==='all'||p.category===category)&&[p.name,...p.tags].join(' ').toLowerCase().includes(query.toLowerCase())).map(projectCard).join('')||'<p>'+tr('暂无匹配项目','No matching projects')+'</p>';document.querySelectorAll('[data-cat]').forEach(b=>b.classList.toggle('active',b.dataset.cat===category))};$('#search').value=query;$('#search').oninput=e=>{query=e.target.value;update()};document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{category=b.dataset.cat;update()});update()}}
+$('#view').innerHTML='<div class="view">'+html+'</div>';setupWelcome();setupAlbum();document.dispatchEvent(new Event('viewrender'));if(path==='/projects'){const update=()=>{$('#results').innerHTML=projects.filter(p=>(category==='all'||p.category===category)&&[p.name,...p.tags].join(' ').toLowerCase().includes(query.toLowerCase())).map(projectCard).join('')||'<p>'+tr('暂无匹配项目','No matching projects')+'</p>';document.querySelectorAll('[data-cat]').forEach(b=>b.classList.toggle('active',b.dataset.cat===category))};$('#search').value=query;$('#search').oninput=e=>{query=e.target.value;update()};document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{category=b.dataset.cat;update()});update()}}
 let navigationId=0;
 window.addEventListener('hashchange',async()=>{
   const id=++navigationId;
