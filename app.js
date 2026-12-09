@@ -54,8 +54,24 @@ function projectPreview(p){
   return '<div class="project-cover preview-'+p.id+'"><img src="'+source+'" alt=""></div>';
 }
 function projectName(p){return tr(p.name,p.english||p.name);}
-function pluginPage(p){
-  return '<section class="glass panel page"><a href="#/projects">'+icon('left')+tr('返回项目','Back to projects')+'</a>'+projectPreview(p)+'<h1 class="detail-title">'+projectName(p)+'</h1><p>'+tr(...p.description)+'</p><p>'+tr(...p.detail)+'</p><div class="tags">'+p.tags.map(t=>'<span class="tag">'+t+'</span>').join('')+'</div><p>'+p.compatibility+'</p><a class="pill plugin-download" href="'+p.download+'" download>'+tr('下载安装包','Download plugin')+' · ZIP</a></section>';
+function projectDetails(project){
+  const number=String(projects.indexOf(project)+1).padStart(2,'0');
+  const downloadIcon='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg>';
+  const actions=project.download
+    ? `<a class="pill primary-glass plugin-download" href="${project.download}" download>${downloadIcon}<span>${tr('下载安装包','Download plugin')} · ZIP</span></a>`
+    : `<a class="pill primary-glass" href="${project.live}" target="_blank" rel="noopener">${icon('external')}<span>${tr('访问项目网站','Visit website')}</span></a>
+       <a class="pill" href="${project.source}" target="_blank" rel="noopener">${icon('code')}<span>${tr('查看源代码','View source')}</span></a>`;
+  return `<section class="glass panel page project-detail">
+    <a class="detail-back" href="#/projects">${icon('left')}<span>${tr('返回项目','Back to projects')}</span></a>
+    ${projectPreview(project)}
+    <div class="eyebrow">PROJECT / ${number}</div>
+    <h1 class="project-name detail-title">${projectName(project)}</h1>
+    <p>${tr(...project.description)}</p>
+    ${project.detail ? `<p>${tr(...project.detail)}</p>` : ''}
+    <div class="tags">${project.tags.map(tag=>`<span class="tag">${tag}</span>`).join('')}</div>
+    ${project.compatibility ? `<p class="project-compatibility">${project.compatibility}</p>` : ''}
+    <div class="actions">${actions}</div>
+  </section>`;
 }
 function apply(){document.title=tr('水晶的个人主页','Amethyst’s Homepage');$('.brand').textContent=siteName();$('#site-footer').textContent=siteName()+' © 2026';document.documentElement.lang=language==='zh'?'zh-CN':'en';$('#lang').textContent=tr('EN','中文');$('#lang').title=language==='zh'?'English':'中文';if(!url)$('#track').textContent=tr('选择本地音乐','Choose local music');render()}
 $('#lang').onclick=()=>{language=language==='zh'?'en':'zh';localStorage.setItem('sjsj-lang',language);apply()};
@@ -250,8 +266,9 @@ function render(){
   let html='';
   if(path==='/')html=landing();
 else if(path==='/projects'){html='<section class="glass panel page"><div class="eyebrow">PROJECT INDEX</div><h2>'+tr('所有项目','All projects')+'</h2><div class="filters"><button data-cat="all">'+tr('全部','All')+'</button><button data-cat="web">Web</button><button data-cat="astrbot">AstrBot</button><input class="search" id="search" aria-label="Search" placeholder="'+tr('搜索项目','Search projects')+'"></div><div id="results"></div></section>'}
-else if(path==='/projects/lunar-viewer'){const p=projects[0];html='<section class="glass panel page"><a href="#/projects">'+icon('left')+' '+tr('返回项目','Back to projects')+'</a>'+projectPreview(p)+'<div class="eyebrow">PROJECT / 01</div><h1 class="project-name detail-title">Lunar Viewer</h1><p>'+tr('通过玩家名称查询并预览 Minecraft 皮肤与 Lunar Client 饰品，探索个性化 3D 角色展示。','Look up players and explore their Minecraft skins and Lunar Client cosmetics in 3D.')+'</p><div class="tags">'+p.tags.map(t=>'<span class="tag">'+t+'</span>').join('')+'</div><div class="actions"><a class="pill" href="'+p.live+'" target="_blank" rel="noopener">'+icon('external')+tr('访问项目网站','Visit website')+'</a><a class="pill" href="'+p.source+'" target="_blank" rel="noopener">'+icon('code')+tr('查看源代码','View source')+'</a></div></section>'}
-else if(projects.some(p=>p.category==='astrbot'&&path==='/projects/'+p.id))html=pluginPage(projects.find(p=>path==='/projects/'+p.id));
+else if(projects.some(project=>path==='/projects/'+project.id)){
+  html=projectDetails(projects.find(project=>path==='/projects/'+project.id));
+}
 else if(path==='/activity'){html='<section class="glass panel page"><div class="eyebrow">CHANGELOG</div><h2>'+tr('个人动态','Activity')+'</h2>'+activity()+'</section>'}
 else if(path==='/guestbook'){
   html='<section class="glass panel page message-wall"><h2>'+tr('留言墙','Guestbook')+'</h2><p>'+tr('这里显示访客的公开留言。','This wall shows public messages from visitors.')+'</p><div id="guest-stream" class="guest-stream" aria-hidden="true"></div><button id="wall-write" type="button">'+tr('写留言','Write a message')+'</button><ol id="wall-list" class="guest-list wall-list"></ol></section>';
