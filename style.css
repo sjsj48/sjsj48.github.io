@@ -425,7 +425,7 @@ body::before {
   border: 0; border-radius: 0; background: transparent; box-shadow: none;
 }
 #dock-audio-toggle:active { transform: none; }
-#dock-bars { display: grid; grid-template-columns: repeat(40,minmax(0,1fr)); align-items: end; gap: 3px; height: 100%; }
+#dock-bars { display: grid; grid-template-columns: repeat(64,minmax(0,1fr)); align-items: end; gap: clamp(1px,.35vw,4px); height: 100%; }
 #dock-bars i { display: block; justify-self: center; width: min(3px,100%); height: 3px; border-radius: 2px 2px 0 0; background: currentColor; opacity: .52; }
 .dock-audio:not(.audio-playing) #dock-bars i:nth-child(4n+1) { height: 7px !important; }
 .dock-audio:not(.audio-playing) #dock-bars i:nth-child(7n+3) { height: 10px !important; }
@@ -563,8 +563,9 @@ html[lang=en] .welcome h1 { letter-spacing:-.035em; }
 .intro-links a:hover,.photo-link:hover { transform:translateY(-4px); }
 .portrait-scene { position:relative; width:95%; margin:auto; aspect-ratio:1; isolation:isolate; }
 .portrait-scene::before { content:""; position:absolute; inset:3% -3% -2% 1%; border-radius:44% 56% 54% 46%; transform:rotate(-16deg); background:linear-gradient(140deg,#c1eae9aa,#e3cff7b0,#ffdfd596); border:1px solid #fff9; }
-.portrait-frame { position:absolute; inset:4%; padding:10px; border-radius:50%; background:#ffffff54; border:1px solid white; box-shadow:inset 0 2px 4px white,0 24px 55px #74496b1c; }
-.portrait-frame img { width:100%; height:100%; border-radius:50%; display:block; object-fit:cover; }
+.portrait-frame { position:absolute; inset:-4% -5% 0; }
+.portrait-frame img { width:100%; height:100%; display:block; object-fit:contain; filter:drop-shadow(0 12px 18px #79566b1f); }
+.portrait-scene .photo-link { bottom:0; }
 .bubble { position:absolute; width:12%; aspect-ratio:1; border-radius:50%; border:1px solid #fffd; background:radial-gradient(circle at 28% 24%,white 2%,transparent 11%),linear-gradient(145deg,#fff6,#f6dbff24,#95dfea66); box-shadow:inset 0 2px 4px #fffd,0 8px 16px #88658110; animation:float-bubble 6s ease-in-out infinite alternate; }
 .bubble:nth-of-type(1) { top:12%; left:-4%; }
 .bubble:nth-of-type(2) { top:5%; right:6%; width:7%; animation-delay:-3s; }
@@ -572,7 +573,7 @@ html[lang=en] .welcome h1 { letter-spacing:-.035em; }
 @keyframes float-bubble { to { transform:translateY(-10px); } }
 .photo-link { position:absolute; right:0; bottom:7%; display:flex; align-items:center; gap:10px; background:#fff9; padding:14px 19px; border-radius:19px; transition:transform .35s var(--spring); }
 .site-bottom { background:transparent; padding-bottom:max(12px,env(safe-area-inset-bottom)); }
-.site-bottom .dock-audio { width:min(250px,50vw); }
+.site-bottom .dock-audio { width:min(570px,calc(100vw - 172px)); }
 .quick-tools:not(.orb-positioned) { bottom:calc(18px + env(safe-area-inset-bottom)); }
 .quick-trigger { background:linear-gradient(145deg,#fff,#f8e9fb 52%,#c5e4ec); color:#35273e; }
 #calendar-panel .home-time { padding:12px; }
@@ -741,3 +742,24 @@ header.masthead { background:#ffffff42!important; }
 }
 
 .masthead .main-tabs { order:0; }
+
+#dock-bars {
+  color:#755e94;
+  filter:drop-shadow(0 0 4px #ad83c894) blur(.55px);
+  mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);
+}
+.orb-tip {
+  position:absolute; width:max-content; max-width:calc(100vw - 20px);
+  padding:15px 18px; border-radius:20px; border:1px solid #fffc;
+  background:linear-gradient(140deg,#fffdf4e8,#f2e8ffdc);
+  backdrop-filter:blur(20px); box-shadow:0 10px 35px #795b8824,inset 0 1px 2px white;
+  animation:tools-open .4s var(--spring) both;
+}
+.orb-tip p { margin:0 0 10px; font-size:14px; color:#463652; }
+.orb-tip button { display:block; margin-left:auto; font-size:13px; padding:6px 14px; color:#493365; background:#ddcafa99; }
+.orb-tip::after { content:""; position:absolute; left:var(--arrow); width:13px; height:13px; transform:translateX(-50%) rotate(45deg); background:#f3ecfc; pointer-events:none; }
+.quick-tools[data-direction=up] .orb-tip { bottom:calc(100% + 15px); }
+.quick-tools[data-direction=up] .orb-tip::after { bottom:-6px; }
+.quick-tools[data-direction=down] .orb-tip { top:calc(100% + 15px); }
+.quick-tools[data-direction=down] .orb-tip::after { top:-6px; }
+@media(max-width:480px){ .site-bottom .dock-audio { width:calc(100vw - 104px); margin-right:56px; } }

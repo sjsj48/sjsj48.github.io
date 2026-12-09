@@ -187,7 +187,7 @@ function landing(){
       <div class="intro-links"><a href="#/projects">${tr('查看项目','Projects')} ${icon('right')}</a><a href="#/about">${tr('关于我','About me')}</a></div>
     </div>
     <div class="portrait-scene">
-      <div class="portrait-frame"><img src="avatar.jpg?v=pastel" width="900" height="900" alt="${siteName()}"></div>
+      <div class="portrait-frame"><img src="hero-mint.png" width="1000" height="1000" alt="${siteName()}"></div>
       <i class="bubble"></i><i class="bubble"></i><i class="bubble"></i>
       <a class="photo-link glass" href="#/album">${icon('album')} ${tr('我的相册','My album')} ${icon('right')}</a>
     </div>
@@ -293,7 +293,7 @@ $('.player').append(expanded);
 $('#music-import').onclick=()=>$('#file').click();
 const vol=$('#music-volume'), loop=$('#music-loop');audio.volume=Number(localStorage.getItem('sjsj-volume')??'.5');vol.value=audio.volume;audio.loop=localStorage.getItem('sjsj-loop-preference')!=='false';loop.checked=audio.loop;
 vol.oninput=()=>{audio.volume=Number(vol.value);localStorage.setItem('sjsj-volume',vol.value)};loop.onchange=()=>{audio.loop=loop.checked;localStorage.setItem('sjsj-loop-preference',String(loop.checked))};
-let ctx,analyser,bins;const bars=$('#dock-bars');for(let i=0;i<40;i++)bars.append(document.createElement('i'));
+let ctx,analyser,bins;const bars=$('#dock-bars');for(let i=0;i<64;i++)bars.append(document.createElement('i'));
 
 audio.addEventListener('play',()=>{try{if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();analyser=ctx.createAnalyser();analyser.fftSize=256;bins=new Uint8Array(analyser.frequencyBinCount);ctx.createMediaElementSource(audio).connect(analyser);analyser.connect(ctx.destination)}ctx.resume().catch(()=>{})}catch(e){}});
 
@@ -355,9 +355,25 @@ let activeTool = 0;
 let drag;
 let suppressClick = false;
 
+const tip=$('#orb-tip');
+const tipKey='amethyst-tools-intro-seen';
+let tipSeen=false;
+try { tipSeen=localStorage.getItem(tipKey)==='yes'; } catch {}
+$('#orb-tip-dismiss').onclick=()=>{
+  tipSeen=true;
+  tip.hidden=true;
+  try { localStorage.setItem(tipKey,'yes'); } catch {}
+  trigger.focus({preventScroll:true});
+};
 function updateDirection() {
   const rect = trigger.getBoundingClientRect();
   tools.dataset.direction = rect.top > innerHeight - rect.bottom ? 'up' : 'down';
+  if(!tip.hidden){
+    const center=rect.left+rect.width/2;
+    const left=Math.max(10,Math.min(center-tip.offsetWidth+30,innerWidth-tip.offsetWidth-10));
+    tip.style.left=(left-rect.left)+'px';
+    tip.style.setProperty('--arrow',Math.max(16,Math.min(tip.offsetWidth-16,center-left))+'px');
+  }
 }
 
 function moveOrb(left, top) {
@@ -372,6 +388,7 @@ function moveOrb(left, top) {
 
 function toggleTools(open) {
   if (!open && toolsPanel.contains(document.activeElement)) trigger.focus();
+  tip.hidden=tipSeen||open;
   updateDirection();
   trigger.setAttribute('aria-expanded', String(open));
   toolsPanel.inert = !open;
@@ -534,6 +551,10 @@ $('#guest-form').addEventListener('submit',event=>{
 const applySitePreferences = apply;
 apply = function () {
   applySitePreferences();
+  $('#orb-tip-text').textContent=tr('音乐和其他功能在这里哦','Music and more are here');
+  $('#orb-tip-dismiss').textContent=tr('我知道了','Got it');
+  tip.hidden=tipSeen||!toolsPanel.hidden;
+  updateDirection();
   $('#calendar-panel').innerHTML=widgets();
   setupWidgets();
   trigger.setAttribute('aria-label', tr('更多功能', 'More tools'));
