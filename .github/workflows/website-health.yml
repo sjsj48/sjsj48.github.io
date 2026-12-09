@@ -1,0 +1,105 @@
+name: Website health monitor
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 * * * *'
+    - cron: '30 11 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: website-health-monitor
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Install browser
+        run: |
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Check both sites
+        env:
+          FULL_CHECK: ${{ github.event.schedule == '30 11 * * *' || github.event_name == 'workflow_dispatch' }}
+        run: |
+          mkdir -p monitor
+          cat > monitor.cjs <<'JS'
+          const {chromium}=require('playwright');
+          const fs=require('fs');
+          const targets=[
+            ['homepage','https://sjsj48.github.io/'],
+            ['lunar','https://sjsj48.github.io/sjsj48-Lunar-Viewer/']
+          ];
+          (async()=>{
+            const browser=await chromium.launch({headless:true});
+            const report={timestamp:new Date().toISOString(),sites:[]};
+            const full=process.env.FULL_CHECK==='true';
+            for(const [name,url] of targets){
+              const row={name,url,http:null,https:null,ms:null,errors:[],checks:{},links:[]};
+              report.sites.push(row);
+              const context=await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'reduce'});
+              const page=await context.newPage();
+              page.on('pageerror',e=>row.errors.push('JS: '+String(e).slice(0,300)));
+              page.on('requestfailed',r=>row.errors.push('Request failed: '+r.url().split('?')[0]+' '+r.failure()?.errorText));
+              page.on('response',r=>{if(r.status()>=400)row.errors.push('HTTP '+r.status()+': '+r.url().split('?')[0]);});
+              try {
+                const http=await context.request.get(url.replace('https:','http:'),{maxRedirects:0,timeout:10000});
+                row.http={status:http.status(),location:http.headers().location||null};
+              }catch(e){row.errors.push('HTTP probe: '+e.message.slice(0,200));}
+              try{
+                const start=Date.now();
+                const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:25000});
+                row.ms=Date.now()-start;row.https=response?.status()??null;
+                await page.waitForTimeout(1800);
+                row.title=await page.title();
+                row.checks.rendered=await page.locator('body').innerText().then(t=>t.trim().length>0);
+                row.links=await page.locator('a[href]').evaluateAll(nodes=>[...new Set(nodes.map(n=>n.href).filter(u=>u.startsWith('https://')&&!u.includes('#')))].slice(0,12));
+                if(full){
+                  await page.screenshot({path:'monitor/'+name+'-desktop.png',timeout:10000});
+                  if(name==='homepage'){
+                    for(const [key,selector] of [['music','#quick-music'],['guestbook','#quick-guest']]){
+                      try{
+                        await page.locator('#quick-trigger').click({timeout:4000});
+                        await page.locator(selector).click({timeout:4000});
+                        row.checks[key+'Dialog']=await page.locator('#tool-dialog').isVisible();
+                        if(key==='music'){
+                          row.checks.audioElement=await page.locator('#audio').count()>0;
+                          const src=await page.locator('#audio').getAttribute('src');
+                          if(src){const a=await context.request.get(new URL(src,url).href,{headers:{Range:'bytes=0-1023'},timeout:10000});row.checks.audioResource=a.status();}
+                        }
+                        if(await page.locator('#tool-close').isVisible())await page.locator('#tool-close').click({timeout:4000});
+                        if(await page.locator('#quick-trigger').getAttribute('aria-expanded')==='true')await page.locator('#quick-trigger').click({timeout:4000});
+                      }catch(e){row.checks[key+'Dialog']='failed';row.errors.push(key+': '+e.message.slice(0,250));}
+                    }
+                    row.checks.navigation=await page.locator('#nav a,#nav button').count();
+                    row.checks.themeToggle='not tested: no confirmed selector';
+                  }else{
+                    row.checks.canvasCount=await page.locator('canvas').count();
+                    row.checks.webgl2=await page.evaluate(()=>!!document.createElement('canvas').getContext('webgl2'));
+                    row.checks.skinRendering='not tested: no test player configured';
+                  }
+                  await page.setViewportSize({width:390,height:844});
+                  await page.reload({waitUntil:'domcontentloaded',timeout:25000});
+                  await page.waitForTimeout(1500);
+                  await page.screenshot({path:'monitor/'+name+'-mobile.png',timeout:10000});
+                }
+              }catch(e){row.errors.push(e.message.slice(0,350));}
+              row.errors=[...new Set(row.errors)].slice(0,40);
+              await context.close();
+            }
+            await browser.close();
+            fs.writeFileSync('monitor/report.json',JSON.stringify(report,null,2));
+            console.log('MONITOR_REPORT '+JSON.stringify(report));
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## Website health\n\n'+report.sites.map(s=>'- '+s.name+': HTTPS '+s.https+', DOMContentLoaded '+s.ms+' ms, '+s.errors.length+' errors').join('\n')+'\n');
+            if(report.sites.some(s=>s.https===null||s.https>=400||!s.checks.rendered))process.exitCode=1;
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+          node monitor.cjs
+      - name: Save report and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: website-health
+          path: monitor/
+          retention-days: 3
+          if-no-files-found: warn
