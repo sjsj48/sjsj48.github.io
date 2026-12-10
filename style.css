@@ -112,7 +112,7 @@ body { font-family: system-ui, "Microsoft YaHei", "PingFang SC", sans-serif; }
   background: linear-gradient(145deg, #fff, #c8d8eb 58%, #9db4cc);
   box-shadow: inset 0 2px 2px #fff, 0 8px 28px var(--shadow);
 }
-.quick-trigger:hover { background: linear-gradient(145deg, #fff, #dce9f8 64%, #9db4cc); }
+.quick-trigger:is(:hover,:focus-visible,:active) { background:linear-gradient(145deg,#9F91CA,#B1DEDC 52%,#FDE1D9); }
 .quick-trigger svg {
   width: 25px;
   fill: none;
@@ -1318,10 +1318,10 @@ html[data-theme=dark] .wall-list .guest-replies .reply-badge {
 #wall-list .reply-item .reply-body{color:#292631}
 #wall-list .reply-item.is-owner .reply-body{color:#292631;-webkit-text-fill-color:currentColor;background:none;animation:none;text-shadow:none}
 #wall-list .reply-item.is-owner .reply-head strong{
- background:linear-gradient(105deg,#9F91CA,#B1DEDC,#FDE1D9,#9F91CA) 0 50%/310% 100%;
+ background:linear-gradient(105deg,#9F91CA,#B1DEDC,#FDE1D9,#B1DEDC,#9F91CA) 0 50%/200% 100%;
  background-clip:text;-webkit-background-clip:text;color:transparent;-webkit-text-fill-color:transparent;
- -webkit-text-stroke:.32px #584868;filter:brightness(.76) saturate(1.35);animation:ownerMist 5s ease-in-out infinite alternate}
-@keyframes ownerMist{to{background-position:100% 50%;filter:brightness(.83) saturate(1.6) drop-shadow(0 0 4px #9f91ca55)}}
+ text-shadow:none;animation:ownerMist 5s ease-in-out infinite alternate}
+@keyframes ownerMist{to{background-position:100% 50%}}
 @keyframes float-bubble{0%{transform:translate(-4px,5px)}50%{transform:translate(9px,-12px)}100%{transform:translate(-6px,-29px)}}
 @media(prefers-reduced-motion:reduce){#wall-list .reply-item.is-owner .reply-head strong{animation:none}}
 @media(forced-colors:active){#wall-list .reply-item.is-owner .reply-head strong{-webkit-text-fill-color:CanvasText;filter:none}}
