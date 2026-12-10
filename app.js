@@ -576,6 +576,43 @@ function refreshGuestbook(){
   return guestRead;
 }
 $('#guest-retry').onclick=()=>{guestFeedback='';refreshGuestbook()};
+function wallTime(value) {
+  const time = document.createElement('time');
+  const date = new Date(value);
+  if (!value || !Number.isFinite(date.valueOf())) {
+    time.textContent = tr('时间未记录', 'Time unavailable');
+    return time;
+  }
+  const pad = n => String(n).padStart(2, '0');
+  time.dateTime = date.toISOString();
+  time.textContent = `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  return time;
+}
+
+function guestAvatar(name, owner = false) {
+  const image = new Image();
+  image.alt = '';
+  image.className = 'guest-avatar';
+  if (owner) {
+    image.src = 'avatar.jpg';
+    return image;
+  }
+  let seed = 17;
+  for (const letter of name) seed = (Math.imul(seed,31) + letter.codePointAt(0)) >>> 0;
+  const hue = seed % 360;
+  let pixels = '';
+  for (let y=0; y<5; y++) {
+    for (let x=0; x<3; x++) {
+      if ((seed >>> (3*y+x)) & 1 || (y===2 && x===2)) {
+        pixels += `M${x+1} ${y+1}h1v1h-1zM${5-x} ${y+1}h1v1h-1z`;
+      }
+    }
+  }
+  const art = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 7 7"><rect width="7" height="7" fill="hsl(${hue},65%,92%)"/><path d="${pixels}" fill="hsl(${hue},38%,47%)"/></svg>`;
+  image.src = 'data:image/svg+xml,' + encodeURIComponent(art);
+  return image;
+}
+
 function renderWall(){
   const wall=$('#wall-list');
   if(!wall)return;
@@ -595,17 +632,14 @@ function renderWall(){
     const header=document.createElement('div');
     const author=document.createElement('strong');
     author.textContent=name;
-    const time=document.createElement('time');
-    const date=note.date?new Date(note.date):null;
-    if(date&&Number.isFinite(date.valueOf())){
-      time.dateTime=date.toISOString();
-      time.textContent=date.toLocaleString(language==='zh'?'zh-CN':'en',{dateStyle:'medium',timeStyle:'short'});
-    }else time.textContent=tr('时间未记录','Time unavailable');
-    header.append(author,time);
+    header.append(author);
+    row.classList.add('wall-entry');
+    row.style.setProperty('--entry-delay', Math.min(i,5)*55+'ms');
     const message=document.createElement('p');
     message.textContent=note.message;
-    row.append(header,message);
+    row.append(guestAvatar(name),header,message,wallTime(note.date));
     wall.append(row);
+    if(i===0 && guestFeedback==='public')row.classList.add('just-sent');
     attachGuestReplies(row,note);
     if(i<9){
       const bullet=document.createElement('span');
@@ -848,15 +882,32 @@ function attachGuestReplies(row,note){
  const item=el('article','reply-item'+(reply.is_owner?' is-owner':''));item.style.setProperty('--reply-delay',Math.min(i,8)*35+'ms');
  const head=el('div','reply-head'),author=el('strong','',reply.is_owner?tr('水晶水晶','Amethyst'):reply.nickname);head.append(author);
  if(reply.is_owner){const badge=el('span','reply-badge');badge.innerHTML=svg('shield')+'<span></span>';badge.querySelector('span').textContent=tr('站长','Owner');head.append(badge)}
- const date=new Date(reply.created_at);if(Number.isFinite(date.valueOf())){const time=el('time','',date.toLocaleString(language==='zh'?'zh-CN':'en',{dateStyle:'short',timeStyle:'short'}));time.dateTime=date.toISOString();head.append(time)}
- item.append(head,el('p','reply-body',reply.message));list.append(item)
+ item.append(guestAvatar(author.textContent,reply.is_owner),head,el('p','reply-body',reply.message),wallTime(reply.created_at));list.append(item)
  }
  if(Number(count.textContent)>100)list.append(el('p','reply-empty',tr('当前显示前 100 条回复。','Showing the first 100 replies.')));
  }catch{if(ticket===seq)list.replaceChildren(el('p','reply-empty',tr('回复加载失败，重新展开可重试。','Could not load replies. Reopen to retry.')))}
  }
  details.addEventListener('toggle',()=>{if(details.open)load()});loadCount();
  form.addEventListener('submit',async e=>{e.preventDefault();if(sending||!name.value.trim()||!body.value.trim())return;sending=true;send.disabled=true;status.textContent=tr('正在发送…','Sending…');
- try{const r=await request('',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({message_id:note.id,nickname:name.value.trim(),message:body.value.trim(),is_owner:false})});if(r.status===429){status.textContent=tr('发送过于频繁或内容重复，请稍后再试。草稿已保留。','Too many or duplicate replies. Try later; draft retained.');return}if(!r.ok)throw Error();body.value='';body.oninput();toggleForm(false);status.textContent=tr('回复已发送','Reply sent');await load()}
+ try{const r=await request('',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({message_id:note.id,nickname:name.value.trim(),message:body.value.trim(),is_owner:false})});if(r.status===429){status.textContent=tr('发送过于频繁或内容重复，请稍后再试。草稿已保留。','Too many or duplicate replies. Try later; draft retained.');return}if(!r.ok)throw Error();body.value='';body.oninput();toggleForm(false);status.textContent=tr('回复已发送','Reply sent');await load();list.querySelector('.reply-item:last-of-type')?.classList.add('just-sent')}
  catch{status.textContent=tr('发送失败，草稿已保留。','Sending failed. Draft retained.')}finally{setTimeout(()=>{sending=false;send.disabled=false},1000)}
  });
 }
+
+const quietMotion = matchMedia('(prefers-reduced-motion: reduce)');
+document.addEventListener('pointermove', event => {
+  if (quietMotion.matches || event.pointerType !== 'mouse') return;
+  const scene = document.querySelector('.portrait-scene');
+  if (!scene) return;
+  const rect = scene.getBoundingClientRect();
+  const clamp = value => Math.max(-1, Math.min(1,value));
+  scene.style.setProperty('--drift-x', clamp((event.clientX-rect.left)/rect.width-.5)*10+'px');
+  scene.style.setProperty('--drift-y', clamp((event.clientY-rect.top)/rect.height-.5)*10+'px');
+}, {passive:true});
+document.addEventListener('click', event => {
+  const scene = event.target.closest('.portrait-frame')?.closest('.portrait-scene');
+  if (scene && !quietMotion.matches) {
+    scene.animate([{scale:'1'}, {scale:'1.045'}, {scale:'1'}],
+      {pseudoElement:'::before', duration:620, easing:'ease-out'});
+  }
+});
