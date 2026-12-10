@@ -1228,3 +1228,15 @@ html[data-theme=dark] .wall-list .guest-replies .reply-badge {
   #wall-list .just-sent { animation:replyGlow 1.2s ease-out; }
   @keyframes replyGlow { from { box-shadow:0 0 0 2px #b698da99,0 0 24px #b698da66; translate:0 5px; } }
 }
+#wall-list .reply-meta {display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
+#wall-list :is(.reply-compose,.reply-inline,.reply-mention) {font:inherit;font-size:14px;color:#68418f;padding:3px 8px;border-radius:8px;background:#e6d8f3;border:1px solid #ae91c45c;cursor:pointer}
+#wall-list .reply-mention {display:inline;padding:0 4px;overflow-wrap:anywhere}
+#wall-list .reply-target {color:#704594;font-weight:650}
+#wall-list .reply-item:focus {outline:2px solid #9771bf;outline-offset:2px}
+#wall-list .reply-item.is-owner .reply-body {color:#522b76;background:#eee0fa;border:1px solid #cbaddf;border-radius:12px;padding:7px 11px}
+#wall-list .reply-badge {position:relative;overflow:hidden;color:#542070;background:linear-gradient(110deg,#dfbaff,#ffbedf);border:1px solid #ae70cb}
+#wall-list .reply-badge::after {content:"";position:absolute;inset:0;opacity:1;pointer-events:none;background:linear-gradient(110deg,transparent 34%,#fff9 50%,transparent 66%);transform:translateX(-120%)}
+@media(prefers-reduced-motion:no-preference){
+ #wall-list .reply-badge::after {animation:owner-badge-shine 5s ease-in-out infinite}
+ @keyframes owner-badge-shine {0%,12%{transform:translateX(-120%)} 34%,100%{transform:translateX(120%)}}
+}

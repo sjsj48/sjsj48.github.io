@@ -522,8 +522,7 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !toolsPanel.hidden) toggleTools(false);
 });
 
-const guestEndpoint='https://ebrurvvpanotiqcyaler.supabase.co/rest/v1/guest_messages';
-const guestApiKey='sb_publishable_Jm7-z0T1KWljXGECwOTdyA_OCMJG87N';
+const {endpoint:guestEndpoint,publishableKey:guestApiKey}=globalThis.guestConfig;
 let guestNotes=[];
 let guestState='idle';
 let guestFeedback='';
@@ -859,14 +858,28 @@ function attachGuestReplies(row,note){
  const panel=el('div','reply-panel'),list=el('div','reply-list'),status=el('p','reply-status');status.setAttribute('role','status');
  const compose=el('button','reply-compose');compose.type='button';compose.setAttribute('aria-expanded','false');
  const form=el('form','reply-form');form.hidden=true;
+ const targetLabel=el('p','reply-target');
+ let target=null;
  const name=el('input');name.type='text';name.maxLength=32;name.required=true;name.autocomplete='nickname';name.placeholder=tr('你的昵称','Nickname');name.setAttribute('aria-label',name.placeholder);
  const body=el('textarea');body.maxLength=500;body.required=true;body.rows=3;body.placeholder=tr('写下你的回复…','Write a reply…');body.setAttribute('aria-label',body.placeholder);
  function field(key,input){const label=el('label','reply-field');label.innerHTML=svg(key);label.append(input);return label}
  const actions=el('div','reply-actions'),length=el('span','reply-length','0 / 500'),send=el('button','reply-submit');send.type='submit';
  send.innerHTML=svg('send')+'<span></span>';send.querySelector('span').textContent=tr('发送回复','Send reply');actions.append(length,send);
- form.append(field('person',name),field('pen',body),actions);panel.append(list,compose,form,status);details.append(summary,panel);row.append(details);
+ form.append(targetLabel,field('person',name),field('pen',body),actions);
+ panel.append(list,form,status);details.append(summary,panel);row.append(details);
+ const meta=el('div','reply-meta'), time=row.querySelector(':scope > time');
+ time.before(meta);meta.append(time,compose);
  function toggleForm(open){form.hidden=!open;compose.setAttribute('aria-expanded',String(open));compose.innerHTML=svg(open?'close':'pen')+'<span></span>';compose.querySelector('span').textContent=open?tr('收起编辑','Close composer'):tr('写回复','Write a reply')}
- toggleForm(false);compose.onclick=()=>{toggleForm(form.hidden);if(!form.hidden)name.focus()};
+ function startReply(reply){
+   if(sending)return;
+   target=reply;
+   targetLabel.textContent=tr('回复 @','Reply to @')+(reply?.nickname||note.name||tr('匿名访客','Guest'));
+   details.open=true;
+   toggleForm(true);
+   (name.value ? body : name).focus();
+ }
+ toggleForm(false);
+ compose.onclick=()=>{if(!form.hidden&&!target)toggleForm(false);else startReply(null)};
  body.oninput=()=>length.textContent=body.value.length+' / 500';
  const request=(query,options={})=>fetch(endpoint+query,{...options,headers:{apikey:guestApiKey,...options.headers}});
  const filter='&message_id=eq.'+encodeURIComponent(note.id);
@@ -875,21 +888,35 @@ function attachGuestReplies(row,note){
  async function loadCount(){const ticket=seq;try{const r=await request('?select=id'+filter+'&limit=1',{headers:{Prefer:'count=exact'}});if(!r.ok||ticket!==seq)return;const rows=await r.json();if(ticket!==seq)return;const total=r.headers.get('content-range')?.split('/').pop();count.textContent=total&&/^\d+$/.test(total)?total:rows.length?'1+':'0'}catch{}}
  async function load(){
  const ticket=++seq;list.replaceChildren(el('p','reply-empty',tr('正在读取回复…','Loading replies…')));
- try{const r=await request('?select=id,nickname,message,is_owner,created_at'+filter+'&order=created_at.asc&limit=100',{headers:{Prefer:'count=exact'}});if(!r.ok)throw Error();const replies=await r.json();if(ticket!==seq)return;
+ try{const r=await request('?select=id,nickname,message,is_owner,created_at,reply_to_id'+filter+'&order=created_at.asc&limit=100',{headers:{Prefer:'count=exact'}});if(!r.ok)throw Error();const replies=await r.json();if(ticket!==seq)return;
  setCount(r,replies);list.replaceChildren();
  if(!replies.length)list.append(el('p','reply-empty',tr('还没有回复，来写第一条吧。','No replies yet. Be the first.')));
  for(const [i,reply] of replies.entries()){
  const item=el('article','reply-item'+(reply.is_owner?' is-owner':''));item.style.setProperty('--reply-delay',Math.min(i,8)*35+'ms');
  const head=el('div','reply-head'),author=el('strong','',reply.is_owner?tr('水晶水晶','Amethyst'):reply.nickname);head.append(author);
  if(reply.is_owner){const badge=el('span','reply-badge');badge.innerHTML=svg('shield')+'<span></span>';badge.querySelector('span').textContent=tr('站长','Owner');head.append(badge)}
- item.append(guestAvatar(author.textContent,reply.is_owner),head,el('p','reply-body',reply.message),wallTime(reply.created_at));list.append(item)
+ item.id='reply-'+reply.id;item.tabIndex=-1;
+ const content=el('p','reply-body');
+ const parent=replies.find(candidate=>candidate.id===reply.reply_to_id);
+ if(parent){
+   const mention=el('button','reply-mention','@'+parent.nickname);
+   mention.type='button';
+   mention.onclick=()=>document.getElementById('reply-'+parent.id)?.focus();
+   content.append(mention,' ');
+ }
+ content.append(reply.message);
+ const replyMeta=el('div','reply-meta'), replyButton=el('button','reply-inline',tr('回复','Reply'));
+ replyButton.type='button';
+ replyButton.onclick=()=>startReply(reply);
+ replyMeta.append(wallTime(reply.created_at),replyButton);
+ item.append(guestAvatar(author.textContent,reply.is_owner),head,content,replyMeta);list.append(item)
  }
  if(Number(count.textContent)>100)list.append(el('p','reply-empty',tr('当前显示前 100 条回复。','Showing the first 100 replies.')));
  }catch{if(ticket===seq)list.replaceChildren(el('p','reply-empty',tr('回复加载失败，重新展开可重试。','Could not load replies. Reopen to retry.')))}
  }
  details.addEventListener('toggle',()=>{if(details.open)load()});loadCount();
  form.addEventListener('submit',async e=>{e.preventDefault();if(sending||!name.value.trim()||!body.value.trim())return;sending=true;send.disabled=true;status.textContent=tr('正在发送…','Sending…');
- try{const r=await request('',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({message_id:note.id,nickname:name.value.trim(),message:body.value.trim(),is_owner:false})});if(r.status===429){status.textContent=tr('发送过于频繁或内容重复，请稍后再试。草稿已保留。','Too many or duplicate replies. Try later; draft retained.');return}if(!r.ok)throw Error();body.value='';body.oninput();toggleForm(false);status.textContent=tr('回复已发送','Reply sent');await load();list.querySelector('.reply-item:last-of-type')?.classList.add('just-sent')}
+ try{const r=await request('',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({message_id:note.id,nickname:name.value.trim(),message:body.value.trim(),is_owner:false,reply_to_id:target?.id??null})});if(r.status===429){status.textContent=tr('发送过于频繁或内容重复，请稍后再试。草稿已保留。','Too many or duplicate replies. Try later; draft retained.');return}if(!r.ok)throw Error();body.value='';body.oninput();toggleForm(false);status.textContent=tr('回复已发送','Reply sent');await load();list.querySelector('.reply-item:last-of-type')?.classList.add('just-sent')}
  catch{status.textContent=tr('发送失败，草稿已保留。','Sending failed. Draft retained.')}finally{setTimeout(()=>{sending=false;send.disabled=false},1000)}
  });
 }

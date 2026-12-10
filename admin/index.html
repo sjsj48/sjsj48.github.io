@@ -77,7 +77,7 @@ button:active {transform:scale(.97)}
 <button type="button" data-filter="all" aria-pressed="true">全部</button><button type="button" data-filter="public" aria-pressed="false">公开</button><button type="button" data-filter="private" aria-pressed="false">悄悄话</button>
 </div>
 <div class="inbox" id="inbox" data-show-detail="false"><div class="inbox-list" id="messages" aria-label="留言列表"></div><div class="inbox-detail" id="message-detail" aria-label="留言详情"></div></div></div></section><section data-page="monitor" class="page panel" hidden><h2>运行监控</h2><p id="runstatus" role="status">尚未读取</p><button id="runrefresh">刷新巡检记录</button><div id="runs"></div><p><a href="https://github.com/sjsj48/sjsj48.github.io/actions/workflows/website-health.yml">完整巡检记录 ↗</a></p><small>工作流结果不等同于网站实时在线状态；响应时间请查看运行详情。</small></section><section data-page="analytics" class="page panel" hidden><div class="toolbar"><h2 style="flex:1">访问统计</h2><button id="metrics-refresh">刷新</button></div><div class="analytics-optout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="3"/><path d="M8 21h8m-4-4v4m-4-11 3 3 5-5"/></svg><div><strong>站长调试模式</strong><small>排除当前浏览器在两个网站的访问统计</small></div><button type="button" id="metrics-optout" role="switch" aria-label="排除本机访问" aria-checked="false"><span></span></button></div><p id="metrics-optout-status" class="muted" role="status"></p><select id="metrics-site" aria-label="选择网站"><option value="home">个人主页</option><option value="lunar">Lunar Viewer</option></select><div class="grid" style="margin-top:16px"><div class="stat">今日 PV<b id="metrics-pv">—</b></div><div class="stat">今日 UV<b id="metrics-uv">—</b></div><div class="stat">累计 PV<b id="metrics-total">—</b></div></div><p class="muted" id="metrics-status" role="status"></p><h2>近七日趋势</h2><div id="metrics-chart"></div><h2>近七日设备分布</h2><div id="metrics-devices" class="stack"></div><p class="muted">北京时间统计。UV 为每日匿名浏览器估算值，不代表真实人数。巡检、已知机器人及快速重复访问会被过滤；单站每日最多记录 3000 次。不追溯历史数据。</p><p class="muted">来源、页面分类及停留时间尚未接入。</p></section><section data-page="database" class="page panel" hidden><h2>数据库</h2><p><a href="https://supabase.com/dashboard/project/ebrurvvpanotiqcyaler">Supabase 官方控制台 ↗</a></p><small>暂停恢复需在官方控制台或已授权的 ChatGPT 插件执行。</small></section><section data-page="projects" class="page panel" hidden><h2>项目管理</h2><p><a href="https://github.com/sjsj48/sjsj48.github.io">个人主页 ↗</a></p><p><a href="https://github.com/sjsj48/sjsj48-Lunar-Viewer">Lunar Viewer ↗</a></p></section><section data-page="reports" class="page panel" hidden><h2>巡检报告</h2><p>每晚 20:00 ChatGPT 日报 · 每周日周报</p><p><a href="https://github.com/sjsj48/sjsj48.github.io/actions/workflows/website-health.yml">历史运行记录 ↗</a></p><small>ChatGPT 日报正文尚未同步至后台。</small></section><section data-page="screens" class="page panel" hidden><h2>截图记录</h2><p>在完整测试记录的 Artifacts 中查看截图，保留三天。</p><a href="https://github.com/sjsj48/sjsj48.github.io/actions/workflows/website-health.yml">打开截图归档入口 ↗</a></section><section data-page="settings" class="page panel" hidden><h2>系统设置</h2><div class="stack"><button id="theme2">切换深浅主题</button><button id="logout">退出登录</button><a href="/">返回个人主页 ↗</a></div></section></div>
-<nav class="dock" aria-label="后台导航"><button data-go="home"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>概览</span></button><button data-go="monitor"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg><span>监控</span></button><button data-go="messages"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11a9 8 0 0 1-12 7.6L3 21l1.7-5A9 8 0 1 1 21 11Z"/></svg><span>留言</span></button><button data-go="settings"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19.39 8.94 19.76 10.06 21.85 10.26 21.85 13.74 19.76 13.94 19.39 15.06 18.86 16.12 20.19 17.74 17.74 20.19 16.12 18.86 15.06 19.39 13.94 19.76 13.74 21.85 10.26 21.85 10.06 19.76 8.94 19.39 7.88 18.86 6.26 20.19 3.81 17.74 5.14 16.12 4.61 15.06 4.24 13.94 2.15 13.74 2.15 10.26 4.24 10.06 4.61 8.94 5.14 7.88 3.81 6.26 6.26 3.81 7.88 5.14 8.94 4.61 10.06 4.24 10.26 2.15 13.74 2.15 13.94 4.24 15.06 4.61 16.12 5.14 17.74 3.81 20.19 6.26 18.86 7.88Z"/><circle cx="12" cy="12" r="3.4"/></svg><span>设置</span></button></nav></section></main><script type="module">
+<nav class="dock" aria-label="后台导航"><button data-go="home"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>概览</span></button><button data-go="monitor"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg><span>监控</span></button><button data-go="messages"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11a9 8 0 0 1-12 7.6L3 21l1.7-5A9 8 0 1 1 21 11Z"/></svg><span>留言</span></button><button data-go="settings"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19.39 8.94 19.76 10.06 21.85 10.26 21.85 13.74 19.76 13.94 19.39 15.06 18.86 16.12 20.19 17.74 17.74 20.19 16.12 18.86 15.06 19.39 13.94 19.76 13.74 21.85 10.26 21.85 10.06 19.76 8.94 19.39 7.88 18.86 6.26 20.19 3.81 17.74 5.14 16.12 4.61 15.06 4.24 13.94 2.15 13.74 2.15 10.26 4.24 10.06 4.61 8.94 5.14 7.88 3.81 6.26 6.26 3.81 7.88 5.14 8.94 4.61 10.06 4.24 10.26 2.15 13.74 2.15 13.94 4.24 15.06 4.61 16.12 5.14 17.74 3.81 20.19 6.26 18.86 7.88Z"/><circle cx="12" cy="12" r="3.4"/></svg><span>设置</span></button></nav></section></main><script src="../guest-config.js?v=1"></script><script type="module">
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm';
 const db=createClient('https://ebrurvvpanotiqcyaler.supabase.co','sb_publishable_Jm7-z0T1KWljXGECwOTdyA_OCMJG87N',{auth:{storageKey:'sjsj48-owner-session'}});
 const owner='f987688f-ac33-4189-a165-d7cc9103f305', $=id=>document.getElementById(id);
@@ -86,7 +86,7 @@ function node(tag,text,cls){const n=document.createElement(tag);n.textContent=te
 const setTheme=dark=>{document.body.classList.toggle('dark',dark);localStorage.setItem('admin-theme',dark?'dark':'light')};setTheme(localStorage.getItem('admin-theme')?localStorage.getItem('admin-theme')==='dark':true);$('theme').onclick=()=>setTheme(!document.body.classList.contains('dark'));
 function clear(){go('home');metricsSeq++;for(const key of ['metrics-pv','metrics-uv','metrics-total'])$(key).textContent='—';$('metrics-chart').replaceChildren();$('metrics-devices').replaceChildren();$('metrics-status').textContent='';epoch++;messages=[];replies=[];$('messages').replaceChildren();$('message-detail').replaceChildren();drafts.clear();selectedMessage=null;sentMessage=null;$('inbox').dataset.showDetail='false';$('dashboard').hidden=true;$('login').hidden=false;for(const id of ['total','public','private'])$(id).textContent='—'}
 async function authorize(){const {data,error}=await db.auth.getUser();if(error||data.user?.id!==owner){clear();return false}return true}
-async function load(){if(!await authorize())return;const stamp=++epoch;$('status').textContent='正在刷新…';const [m,r]=await Promise.all([db.from('guest_messages').select('id,nickname,message,is_public,created_at').order('created_at',{ascending:false}).limit(500),db.from('guest_replies').select('id,message_id,nickname,message,is_owner,created_at').order('created_at').limit(1000)]);if(stamp!==epoch)return;if(m.error||r.error){$('status').textContent='读取失败，请刷新重试';return}messages=m.data;replies=r.data;$('login').hidden=true;$('dashboard').hidden=false;checkDb();$('total').textContent=messages.length;$('public').textContent=messages.filter(x=>x.is_public).length;$('private').textContent=messages.filter(x=>!x.is_public).length;$('status').textContent='最近刷新：'+new Date().toLocaleString()+'（最多显示500条留言）';render()}
+async function load(){if(!await authorize())return;const stamp=++epoch;$('status').textContent='正在刷新…';const [m,r]=await Promise.all([db.from('guest_messages').select('id,nickname,message,is_public,created_at').order('created_at',{ascending:false}).limit(500),db.from('guest_replies').select('id,message_id,nickname,message,is_owner,created_at,reply_to_id').order('created_at').limit(1000)]);if(stamp!==epoch)return;if(m.error||r.error){$('status').textContent='读取失败，请刷新重试';return}messages=m.data;replies=r.data;$('login').hidden=true;$('dashboard').hidden=false;checkDb();$('total').textContent=messages.length;$('public').textContent=messages.filter(x=>x.is_public).length;$('private').textContent=messages.filter(x=>!x.is_public).length;$('status').textContent='最近刷新：'+new Date().toLocaleString()+'（最多显示500条留言）';render()}
 let activeFilter='all',selectedMessage=null,sentMessage=null;
 const drafts=new Map();
 
@@ -136,15 +136,32 @@ function renderDetail(m){
   title.tabIndex=-1;
   title.append(node('span',m.is_public?'公开':'悄悄话','tag'));
   card.append(title,node('p',new Date(m.created_at).toLocaleString(),'muted'),node('p',m.message));
-  if(m.is_public){for(const r of replies.filter(x=>x.message_id===m.id)){const item=node('div','','reply');
+  if(m.is_public){let target=null;
+  const thread=replies.filter(x=>x.message_id===m.id);
+  for(const r of thread){const item=node('div','','reply');
   item.append(node('strong',r.is_owner?'水晶水晶 · 站长':r.nickname),node('p',r.message));
   const del=node('button','删除回复');
   del.onclick=async()=>{if(!confirm('确定删除这条回复？'))return;
   const {error}=await db.from('guest_replies').delete().eq('id',r.id);
   if(error)alert('删除失败');
   else load()};
-  item.append(del);
+  const parent=thread.find(candidate=>candidate.id===r.reply_to_id);
+  if(parent)item.insertBefore(node('small','回复 @'+parent.nickname,'muted'),item.querySelector('p'));
+  const direct=node('button','回复 @'+r.nickname);
+  direct.type='button';
+  direct.onclick=()=>{
+    if(b.disabled)return;
+    target=r;
+    targetLabel.textContent='回复 @'+r.nickname;
+    resetTarget.hidden=false;
+    t.focus();
+  };
+  item.append(direct,del);
   card.append(item)}const f=node('form','','stack'),t=node('textarea',''),b=node('button','发送站长回复','primary'),info=node('small','');
+  const targetLabel=node('small','回复 @'+m.nickname,'muted');
+  const resetTarget=node('button','改为回复主留言');
+  resetTarget.type='button';resetTarget.hidden=true;
+  resetTarget.onclick=()=>{target=null;targetLabel.textContent='回复 @'+m.nickname;resetTarget.hidden=true;t.focus()};
   t.setAttribute('aria-label','公开回复');
   t.value=drafts.get(m.id)||'';
   t.oninput=()=>drafts.set(m.id,t.value);
@@ -154,11 +171,11 @@ function renderDetail(m){
   t.maxLength=500;
   t.rows=2;
   if(sentMessage===m.id){info.textContent='✓ 回复已发送';
-  sentMessage=null}f.append(t,b,info);
+  sentMessage=null}f.append(targetLabel,resetTarget,t,b,info);
   f.onsubmit=async e=>{e.preventDefault();
   if(!t.value.trim())return;
   b.disabled=true;
-  const {error}=await db.from('guest_replies').insert({message_id:m.id,nickname:'水晶水晶',message:t.value.trim(),is_owner:true});
+  const {error}=await db.from('guest_replies').insert({message_id:m.id,nickname:'水晶水晶',message:t.value.trim(),is_owner:true,reply_to_id:target?.id??null});
   b.disabled=false;
   if(error)info.textContent='发送失败，草稿已保留';
   else{drafts.delete(m.id);
@@ -215,8 +232,8 @@ async function checkDb(){
       if(result.error)throw Error('查询失败，请检查连接或权限');
     }],
     ['公开留言读取',async signal=>{
-      const response=await fetch('undefined/rest/v1/guest_messages?select=id&is_public=eq.true&limit=1',{
-        headers:{apikey:'undefined'},cache:'no-store',signal
+      const response=await fetch(globalThis.guestConfig.endpoint+'?select=id&is_public=eq.true&limit=1',{
+        headers:{apikey:globalThis.guestConfig.publishableKey},cache:'no-store',signal
       });
       if(!response.ok || !Array.isArray(await response.json()))throw Error('接口异常 · HTTP '+response.status);
     }]
