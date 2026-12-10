@@ -77,6 +77,7 @@ function apply(){document.title=tr('水晶的个人主页','Amethyst’s Homepag
 $('#lang').onclick=()=>{language=language==='zh'?'en':'zh';localStorage.setItem('sjsj-lang',language);apply()};
 function projectCard(p){return '<a class="project-link" href="#/projects/'+p.id+'"><article class="project">'+projectPreview(p)+'<h2 class="project-name">'+projectName(p)+'</h2><p>'+tr(...p.description)+'</p><div class="tags">'+p.tags.map(t=>'<span class="tag">'+t+'</span>').join('')+'</div><div class="actions"><span class="primary-glass project-cta">'+tr('查看项目详情','View project')+' '+icon('right')+'</span></div></article></a>'}
 const updates = [
+  ['2026-12-10', '完善了留言和回复功能。', 'Improved the guestbook and replies.'],
   ['2026-12-09', '个人主页主题改版，升级视觉与交互。', 'Refreshed the homepage theme, visuals and interactions.'],
   ['2026-12-08', '开始建设个人主页，采用冰银白视觉方案。', 'Started building the homepage with an ice-silver design.'],
   ['2026-12-07', '开发并迭代 Lunar Viewer。', 'Developed and refined Lunar Viewer.'],
@@ -599,15 +600,16 @@ function guestAvatar(name, owner = false) {
   let seed = 17;
   for (const letter of name) seed = (Math.imul(seed,31) + letter.codePointAt(0)) >>> 0;
   const hue = seed % 360;
-  let pixels = '';
-  for (let y=0; y<5; y++) {
-    for (let x=0; x<3; x++) {
-      if ((seed >>> (3*y+x)) & 1 || (y===2 && x===2)) {
-        pixels += `M${x+1} ${y+1}h1v1h-1zM${5-x} ${y+1}h1v1h-1z`;
-      }
-    }
-  }
-  const art = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 7 7"><rect width="7" height="7" fill="hsl(${hue},65%,92%)"/><path d="${pixels}" fill="hsl(${hue},38%,47%)"/></svg>`;
+  // A stable pixel cat for each nickname, drawn entirely in the browser.
+  const markings = seed % 2 ? 'M5 6h2v2H5zM7 5h2v2H7z' : 'M9 5h2v4H9z';
+  const art = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect width="16" height="16" fill="hsl(${hue},65%,92%)"/>
+    <path fill="hsl(${hue},42%,44%)" d="M3 3h2v1h1v1h4V4h1V3h2v5h1v4h-2v1H4v-1H2V8h1z"/>
+    <path fill="#fff8f1" d="M4 8h8v1h1v2h-2v1H5v-1H3V9h1z"/>
+    <path fill="hsl(${hue},60%,69%)" d="${markings}"/>
+    <path fill="#403548" d="M5 8h1v2H5zM10 8h1v2h-1zM7 10h2v1H7z"/>
+    <path fill="#f3a5af" d="M4 10h1v1H4zM11 10h1v1h-1z"/>
+  </svg>`;
   image.src = 'data:image/svg+xml,' + encodeURIComponent(art);
   return image;
 }
@@ -697,7 +699,7 @@ $('#guest-form').addEventListener('submit',async event=>{
 const applySitePreferences = apply;
 apply = function () {
   applySitePreferences();
-  $('#orb-tip-text').textContent=tr('音乐和其他功能在这里哦','Music and more are here');
+  $('#orb-tip-text').textContent=tr('音乐和留言在这里哦','Music and messages are here');
   $('#orb-tip-dismiss').textContent=tr('我知道了','Got it');
   tip.hidden=tipSeen||!toolsPanel.hidden;
   updateDirection();
@@ -841,6 +843,8 @@ function attachGuestReplies(row,note){
  if(!note.id)return;
  const endpoint=guestEndpoint.replace(/guest_messages$/,'guest_replies');
  const icons={
+ back:'<path d="M10 5 3 11l7 6M4 11h9a7 7 0 0 1 7 7v1"/>',
+ gem:'<path d="M3 9l4-5h10l4 5-9 12zM3 9h18M9 9l3-5 3 5-3 12z"/>',
  chat:'<path d="M20.5 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.6-4.8A8.5 8.5 0 1 1 20.5 11.5Z"/>',
  down:'<path d="m6 9 6 6 6-6"/>',
  person:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/>',
@@ -865,11 +869,25 @@ function attachGuestReplies(row,note){
  function field(key,input){const label=el('label','reply-field');label.innerHTML=svg(key);label.append(input);return label}
  const actions=el('div','reply-actions'),length=el('span','reply-length','0 / 500'),send=el('button','reply-submit');send.type='submit';
  send.innerHTML=svg('send')+'<span></span>';send.querySelector('span').textContent=tr('发送回复','Send reply');actions.append(length,send);
- form.append(targetLabel,field('person',name),field('pen',body),actions);
+ const editorHeader=el('div','editor-header');
+ const closeEditor=el('button','close-editor');
+ closeEditor.type='button';
+ closeEditor.setAttribute('aria-label',tr('收起回复','Close reply'));
+ closeEditor.innerHTML=svg('close');
+ closeEditor.onclick=()=>{toggleForm(false);compose.focus()};
+ editorHeader.append(targetLabel,closeEditor);
+ const messageField=el('label','reply-field');
+ messageField.append(body);
+ form.append(editorHeader,field('person',name),messageField,actions);
  panel.append(list,form,status);details.append(summary,panel);row.append(details);
  const meta=el('div','reply-meta'), time=row.querySelector(':scope > time');
  time.before(meta);meta.append(time,compose);
- function toggleForm(open){form.hidden=!open;compose.setAttribute('aria-expanded',String(open));compose.innerHTML=svg(open?'close':'pen')+'<span></span>';compose.querySelector('span').textContent=open?tr('收起编辑','Close composer'):tr('写回复','Write a reply')}
+ compose.innerHTML=svg('back')+'<span></span>';
+ compose.querySelector('span').textContent=tr('回复','Reply');
+ function toggleForm(open){
+   form.hidden=!open;
+   compose.setAttribute('aria-expanded',String(open));
+ }
  function startReply(reply){
    if(sending)return;
    target=reply;
@@ -879,7 +897,7 @@ function attachGuestReplies(row,note){
    (name.value ? body : name).focus();
  }
  toggleForm(false);
- compose.onclick=()=>{if(!form.hidden&&!target)toggleForm(false);else startReply(null)};
+ compose.onclick=()=>startReply(null);
  body.oninput=()=>length.textContent=body.value.length+' / 500';
  const request=(query,options={})=>fetch(endpoint+query,{...options,headers:{apikey:guestApiKey,...options.headers}});
  const filter='&message_id=eq.'+encodeURIComponent(note.id);
@@ -894,7 +912,7 @@ function attachGuestReplies(row,note){
  for(const [i,reply] of replies.entries()){
  const item=el('article','reply-item'+(reply.is_owner?' is-owner':''));item.style.setProperty('--reply-delay',Math.min(i,8)*35+'ms');
  const head=el('div','reply-head'),author=el('strong','',reply.is_owner?tr('水晶水晶','Amethyst'):reply.nickname);head.append(author);
- if(reply.is_owner){const badge=el('span','reply-badge');badge.innerHTML=svg('shield')+'<span></span>';badge.querySelector('span').textContent=tr('站长','Owner');head.append(badge)}
+ if(reply.is_owner){const badge=el('span','reply-badge');badge.innerHTML=svg('gem')+'<span></span>';badge.querySelector('span').textContent=tr('站长','Owner');head.append(badge)}
  item.id='reply-'+reply.id;item.tabIndex=-1;
  const content=el('p','reply-body');
  const parent=replies.find(candidate=>candidate.id===reply.reply_to_id);
@@ -906,6 +924,7 @@ function attachGuestReplies(row,note){
  }
  content.append(reply.message);
  const replyMeta=el('div','reply-meta'), replyButton=el('button','reply-inline',tr('回复','Reply'));
+ replyButton.insertAdjacentHTML('afterbegin',svg('back'));
  replyButton.type='button';
  replyButton.onclick=()=>startReply(reply);
  replyMeta.append(wallTime(reply.created_at),replyButton);
