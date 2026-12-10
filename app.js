@@ -272,7 +272,7 @@ else if(projects.some(project=>path==='/projects/'+project.id)){
 }
 else if(path==='/activity'){html='<section class="glass panel page"><div class="eyebrow">CHANGELOG</div><h2>'+tr('个人动态','Activity')+'</h2>'+activity()+'</section>'}
 else if(path==='/guestbook'){
-  html='<section class="glass panel page message-wall"><h2>'+tr('留言墙','Guestbook')+'</h2><p>'+tr('这里显示访客的公开留言。','This wall shows public messages from visitors.')+'</p><div id="guest-stream" class="guest-stream" aria-hidden="true"></div><button id="wall-write" type="button">'+tr('写留言','Write a message')+'</button><ol id="wall-list" class="guest-list wall-list"></ol></section>';
+  html='<section class="glass panel page message-wall"><div class="wall-heading"><h2>'+tr('留言墙','Guestbook')+'</h2><button id="wall-write" type="button">'+tr('写留言','Write a message')+'</button></div><p>'+tr('这里显示访客的公开留言。','This wall shows public messages from visitors.')+'</p><div id="guest-stream" class="guest-stream" aria-hidden="true"></div><ol id="wall-list" class="guest-list wall-list"></ol></section>';
 }
 else if(path==='/album')html=albumMarkup();
 else if(path==='/about'){
@@ -627,6 +627,8 @@ function renderWall(){
     stream.append(empty);
     return;
   }
+  const lanes=Math.min(6,Math.max(1,guestNotes.length));
+  stream.style.setProperty('--lanes',lanes);
   guestNotes.forEach((note,i)=>{
     const name=note.name||tr('匿名访客','Guest');
     const row=document.createElement('li');
@@ -642,11 +644,13 @@ function renderWall(){
     wall.append(row);
     if(i===0 && guestFeedback==='public')row.classList.add('just-sent');
     attachGuestReplies(row,note);
-    if(i<9){
+    if(i<lanes){
       const bullet=document.createElement('span');
       bullet.textContent=name+'：'+note.message;
-      bullet.style.setProperty('--lane',String(i%3));
-      bullet.style.setProperty('--delay',(i*2.7)+'s');
+      const queue=guestNotes.filter((_,j)=>j%lanes===i);let cursor=0;
+      bullet.addEventListener('animationiteration',()=>{const next=queue[++cursor%queue.length];bullet.textContent=(next.name||tr('匿名访客','Guest'))+'：'+next.message});
+      bullet.style.setProperty('--lane',String(i%lanes));
+      bullet.style.setProperty('--delay',(-6-(i%lanes)*1.4-Math.floor(i/lanes)*10)+'s');
       stream.append(bullet);
     }
   });
@@ -856,9 +860,16 @@ function attachGuestReplies(row,note){
  const svg=(key,cls='')=>'<svg class="'+cls+'" viewBox="0 0 24 24" aria-hidden="true">'+icons[key]+'</svg>';
  const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x};
  const details=el('details','guest-replies'),summary=el('summary');
- summary.innerHTML=svg('chat')+'<span></span><span class="reply-count">—</span>'+svg('down','reply-chevron');
- summary.querySelector('span').textContent=tr('评论回复','Replies');
- const count=summary.querySelector('.reply-count');count.setAttribute('aria-label',tr('回复数量','Reply count'));
+ const count=el('span','thread-total');
+ const action=el('span','thread-action');
+ summary.append(count,action);
+ let totalReplies=null;
+ function updateSummary(){
+   count.textContent=totalReplies===null?'':totalReplies==='0'?tr('暂无回复','No replies yet'):tr('共 '+totalReplies+' 条回复，',totalReplies+' replies · ');
+   action.textContent=details.open?tr('收起','Collapse'):totalReplies==='0'?'':tr('点击查看','View replies');
+   summary.classList.toggle('empty-thread',totalReplies==='0'&&!details.open);
+ }
+ updateSummary();
  const panel=el('div','reply-panel'),list=el('div','reply-list'),status=el('p','reply-status');status.setAttribute('role','status');
  const compose=el('button','reply-compose');compose.type='button';compose.setAttribute('aria-expanded','false');
  const form=el('form','reply-form');form.hidden=true;
@@ -876,10 +887,12 @@ function attachGuestReplies(row,note){
  closeEditor.innerHTML=svg('close');
  closeEditor.onclick=()=>{toggleForm(false);compose.focus()};
  editorHeader.append(targetLabel,closeEditor);
- const messageField=el('label','reply-field');
- messageField.append(body);
+ const messageField=field('pen',body);
  form.append(editorHeader,field('person',name),messageField,actions);
- panel.append(list,form,status);details.append(summary,panel);row.append(details);
+ const fold=el('button','thread-fold');
+ fold.type='button';fold.innerHTML=svg('down')+tr('收起回复','Collapse replies');
+ fold.onclick=()=>{details.open=false;updateSummary();summary.focus({preventScroll:true});if(summary.getBoundingClientRect().top<100)summary.scrollIntoView({block:'center',behavior:quietMotion.matches?'instant':'smooth'})};
+ panel.append(list,fold,form,status);details.append(summary,panel);row.append(details);
  const meta=el('div','reply-meta'), time=row.querySelector(':scope > time');
  time.before(meta);meta.append(time,compose);
  compose.innerHTML=svg('back')+'<span></span>';
@@ -902,8 +915,8 @@ function attachGuestReplies(row,note){
  const request=(query,options={})=>fetch(endpoint+query,{...options,headers:{apikey:guestApiKey,...options.headers}});
  const filter='&message_id=eq.'+encodeURIComponent(note.id);
  let seq=0,sending=false;
- function setCount(r,rows){const total=r.headers.get('content-range')?.split('/').pop();count.textContent=total&&/^\d+$/.test(total)?total:rows.length===100?'100+':String(rows.length)}
- async function loadCount(){const ticket=seq;try{const r=await request('?select=id'+filter+'&limit=1',{headers:{Prefer:'count=exact'}});if(!r.ok||ticket!==seq)return;const rows=await r.json();if(ticket!==seq)return;const total=r.headers.get('content-range')?.split('/').pop();count.textContent=total&&/^\d+$/.test(total)?total:rows.length?'1+':'0'}catch{}}
+ function setCount(r,rows){const total=r.headers.get('content-range')?.split('/').pop();totalReplies=total&&/^\d+$/.test(total)?total:rows.length===100?'100+':String(rows.length);updateSummary()}
+ async function loadCount(){const ticket=seq;try{const r=await request('?select=id'+filter+'&limit=1',{headers:{Prefer:'count=exact'}});if(!r.ok||ticket!==seq)return;const rows=await r.json();if(ticket!==seq)return;const total=r.headers.get('content-range')?.split('/').pop();totalReplies=total&&/^\d+$/.test(total)?total:rows.length?'1+':'0';updateSummary()}catch{}}
  async function load(){
  const ticket=++seq;list.replaceChildren(el('p','reply-empty',tr('正在读取回复…','Loading replies…')));
  try{const r=await request('?select=id,nickname,message,is_owner,created_at,reply_to_id'+filter+'&order=created_at.asc&limit=100',{headers:{Prefer:'count=exact'}});if(!r.ok)throw Error();const replies=await r.json();if(ticket!==seq)return;
@@ -919,7 +932,12 @@ function attachGuestReplies(row,note){
  if(parent){
    const mention=el('button','reply-mention','@'+parent.nickname);
    mention.type='button';
-   mention.onclick=()=>document.getElementById('reply-'+parent.id)?.focus();
+   mention.onclick=()=>{
+     const dest=document.getElementById('reply-'+parent.id);if(!dest)return;
+     dest.focus({preventScroll:true});dest.scrollIntoView({block:'center',behavior:quietMotion.matches?'instant':'smooth'});
+     const glow={backgroundColor:'#b199ed32',boxShadow:'0 0 15px #aa85df40'};
+     dest.animate(quietMotion.matches?[glow,glow]:[{},glow,{}],{duration:800,iterations:quietMotion.matches?1:2,easing:'ease-in-out'});
+   };
    content.append(mention,' ');
  }
  content.append(reply.message);
@@ -930,10 +948,10 @@ function attachGuestReplies(row,note){
  replyMeta.append(wallTime(reply.created_at),replyButton);
  item.append(guestAvatar(author.textContent,reply.is_owner),head,content,replyMeta);list.append(item)
  }
- if(Number(count.textContent)>100)list.append(el('p','reply-empty',tr('当前显示前 100 条回复。','Showing the first 100 replies.')));
+ if(Number(totalReplies)>100)list.append(el('p','reply-empty',tr('当前显示前 100 条回复。','Showing the first 100 replies.')));
  }catch{if(ticket===seq)list.replaceChildren(el('p','reply-empty',tr('回复加载失败，重新展开可重试。','Could not load replies. Reopen to retry.')))}
  }
- details.addEventListener('toggle',()=>{if(details.open)load()});loadCount();
+ details.addEventListener('toggle',()=>{updateSummary();if(details.open)load()});loadCount();
  form.addEventListener('submit',async e=>{e.preventDefault();if(sending||!name.value.trim()||!body.value.trim())return;sending=true;send.disabled=true;status.textContent=tr('正在发送…','Sending…');
  try{const r=await request('',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({message_id:note.id,nickname:name.value.trim(),message:body.value.trim(),is_owner:false,reply_to_id:target?.id??null})});if(r.status===429){status.textContent=tr('发送过于频繁或内容重复，请稍后再试。草稿已保留。','Too many or duplicate replies. Try later; draft retained.');return}if(!r.ok)throw Error();body.value='';body.oninput();toggleForm(false);status.textContent=tr('回复已发送','Reply sent');await load();list.querySelector('.reply-item:last-of-type')?.classList.add('just-sent')}
  catch{status.textContent=tr('发送失败，草稿已保留。','Sending failed. Draft retained.')}finally{setTimeout(()=>{sending=false;send.disabled=false},1000)}
@@ -947,8 +965,8 @@ document.addEventListener('pointermove', event => {
   if (!scene) return;
   const rect = scene.getBoundingClientRect();
   const clamp = value => Math.max(-1, Math.min(1,value));
-  scene.style.setProperty('--drift-x', clamp((event.clientX-rect.left)/rect.width-.5)*10+'px');
-  scene.style.setProperty('--drift-y', clamp((event.clientY-rect.top)/rect.height-.5)*10+'px');
+  scene.style.setProperty('--drift-x', clamp((event.clientX-rect.left)/rect.width-.5)*38+'px');
+  scene.style.setProperty('--drift-y', clamp((event.clientY-rect.top)/rect.height-.5)*38+'px');
 }, {passive:true});
 document.addEventListener('click', event => {
   const scene = event.target.closest('.portrait-frame')?.closest('.portrait-scene');
