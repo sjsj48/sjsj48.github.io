@@ -1070,3 +1070,118 @@ html[data-theme=dark] .wall-list .guest-replies{--reply-ink:#eae1f5;--reply-mute
 .wall-list .guest-replies [hidden]{display:none!important}
 @keyframes reply-reveal{from{opacity:0;transform:translateY(5px) scale(.985)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.wall-list .guest-replies *{animation:none!important;transition:none!important}}
+
+/* Guestbook thread and owner signature */
+.wall-list .guest-replies {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--reply-edge) 70%, transparent);
+  border-radius: 17px;
+}
+.wall-list .guest-replies > summary:focus-visible {
+  outline: 2px solid var(--reply-ink);
+  outline-offset: -3px;
+}
+.wall-list .guest-replies > summary[aria-expanded="true"],
+.wall-list .guest-replies[open] > summary {
+  background: color-mix(in srgb, var(--reply-surface) 65%, transparent);
+}
+.wall-list .guest-replies .reply-panel { padding: 12px 12px 13px; }
+.wall-list .guest-replies .reply-list {
+  position: relative;
+  gap: 0;
+  margin-inline-start: 6px;
+  padding-inline-start: 13px;
+}
+.wall-list .guest-replies .reply-list:has(.reply-item)::before {
+  content: "";
+  position: absolute;
+  inset: 9px auto 10px 0;
+  width: 1px;
+  background: var(--reply-edge);
+  transform-origin: top;
+  animation: reply-thread-draw .38s ease-out both;
+}
+.wall-list .guest-replies .reply-item {
+  position: relative;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 12px;
+}
+.wall-list .guest-replies .reply-item::before {
+  content: "";
+  position: absolute;
+  inset: 18px auto auto -17px;
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--reply-edge);
+  border-radius: 50%;
+  background: var(--reply-surface);
+}
+.wall-list .guest-replies .reply-item.is-owner {
+  margin-block: 4px;
+  background: color-mix(in srgb, var(--reply-surface) 64%, transparent);
+  border-color: var(--reply-edge);
+  box-shadow: none;
+}
+.wall-list .guest-replies .reply-item.is-owner::before { background: #b79ae0; }
+.wall-list .guest-replies .reply-badge {
+  position: relative;
+  overflow: hidden;
+  gap: 4px;
+  padding: 2px 7px;
+  font-weight: 700;
+  color: var(--reply-ink);
+  border: 1px solid transparent;
+  background: linear-gradient(#fbf2ff,#fbf2ff) padding-box,
+              linear-gradient(115deg,#ec98c3,#b396e7 52%,#80cde9) border-box;
+}
+html[data-theme=dark] .wall-list .guest-replies .reply-badge {
+  background: linear-gradient(#322742,#322742) padding-box,
+              linear-gradient(115deg,#d77fab,#ae93e8 52%,#79c5e6) border-box;
+}
+.wall-list .guest-replies .reply-badge::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 28%, #ffffff94 50%, transparent 72%);
+  transform: translateX(-120%);
+  animation: reply-badge-enter .9s .24s ease-out both;
+}
+.wall-list .guest-replies .reply-badge:hover::after,
+.wall-list .guest-replies:has(> summary:focus-visible) .reply-badge::after {
+  animation: reply-badge-interact .85s ease-out both;
+}
+@keyframes reply-thread-draw { from { transform: scaleY(0); } }
+@keyframes reply-badge-enter { to { transform: translateX(120%); } }
+@keyframes reply-badge-interact { to { transform: translateX(120%); } }
+.wall-list .guest-replies .reply-compose {
+  width: auto;
+  min-height: 42px;
+  box-shadow: none;
+}
+.wall-list .guest-replies .reply-status:not(:empty) {
+  padding: 7px 10px;
+  border-inline-start: 2px solid var(--reply-edge);
+}
+@supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+  .wall-list .guest-replies { interpolate-size: allow-keywords; }
+  .wall-list .guest-replies::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition: block-size .3s cubic-bezier(.2,.8,.2,1), content-visibility .3s allow-discrete;
+  }
+  .wall-list .guest-replies[open]::details-content { block-size: auto; }
+}
+@media (max-width: 480px) {
+  .wall-list .guest-replies .reply-panel { padding-inline: 8px; }
+  .wall-list .guest-replies .reply-list { padding-inline-start: 9px; }
+  .wall-list .guest-replies .reply-item { padding-inline: 8px; }
+  .wall-list .guest-replies .reply-item::before { left: -13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wall-list .guest-replies::details-content,
+  .wall-list .guest-replies *::before,
+  .wall-list .guest-replies *::after { animation: none !important; transition: none !important; }
+}
