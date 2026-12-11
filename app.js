@@ -74,7 +74,7 @@ function projectDetails(project){
     <div class="actions">${actions}</div>
   </section>`;
 }
-function apply(){document.title=tr('水晶的个人主页','Amethyst’s Homepage');$('.brand').textContent=siteName();$('#site-footer').innerHTML='<span>© 2026 '+siteName()+'</span><span>'+tr('由 Astra 模型协助开发','Developed with assistance from Astra')+'</span>';document.documentElement.lang=language==='zh'?'zh-CN':'en';$('#lang').textContent=tr('EN','中文');$('#lang').title=language==='zh'?'English':'中文';if(!url)$('#track').textContent=tr('选择本地音乐','Choose local music');render()}
+function apply(){document.title=tr('水晶的个人主页','Amethyst’s Homepage');$('.brand').textContent=siteName();$('#site-footer').innerHTML='<span>© 2026 '+siteName()+'</span><span>'+tr('由 GPT-6.2 Astra 模型协助开发','Developed with assistance from GPT-6.2 Astra')+'</span>';document.documentElement.lang=language==='zh'?'zh-CN':'en';$('#lang').textContent=tr('EN','中文');$('#lang').title=language==='zh'?'English':'中文';if(!url)$('#track').textContent=tr('选择本地音乐','Choose local music');render()}
 $('#lang').onclick=()=>{language=language==='zh'?'en':'zh';localStorage.setItem('sjsj-lang',language);apply()};
 function projectCard(p){return '<a class="project-link" href="#/projects/'+p.id+'"><article class="project">'+projectPreview(p)+'<h2 class="project-name">'+projectName(p)+'</h2><p>'+tr(...p.description)+'</p><div class="tags">'+p.tags.map(t=>'<span class="tag">'+t+'</span>').join('')+'</div><div class="actions"><span class="primary-glass project-cta">'+tr('查看项目详情','View project')+' '+icon('right')+'</span></div></article></a>'}
 const updates = [
