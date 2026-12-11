@@ -1325,3 +1325,12 @@ html[data-theme=dark] .wall-list .guest-replies .reply-badge {
 @keyframes float-bubble{0%{transform:translate(-4px,5px)}50%{transform:translate(9px,-12px)}100%{transform:translate(-6px,-29px)}}
 @media(prefers-reduced-motion:reduce){#wall-list .reply-item.is-owner .reply-head strong{animation:none}}
 @media(forced-colors:active){#wall-list .reply-item.is-owner .reply-head strong{-webkit-text-fill-color:CanvasText;filter:none}}
+
+.filters :is(button,.search),.project-link .project,.profile-links .pill {border:1px solid #9986ad99}
+.profile-links .pill{display:inline-flex;align-items:center;gap:7px}
+.profile-links svg:first-child{width:18px;height:18px}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ .project-link .project::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(ellipse 230px 185px at var(--spot-x,50%) var(--spot-y,50%),#b3a7ec48,#b1dedc20 55%,transparent);opacity:0;transition:opacity .24s}
+ .project-link:hover .project::after{opacity:1}
+}
+#site-footer:not([hidden]){display:flex;justify-content:space-between;align-items:center;gap:8px 20px;flex-wrap:wrap;border-top:1px solid #9986ad66;padding:18px 0;text-align:left;font:13px/1.6 inherit;font-family:inherit;font-size:13px;letter-spacing:normal}
