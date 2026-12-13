@@ -231,16 +231,37 @@ function setupWelcome(){
     typingTimer=setTimeout(type,delay);
   }
   type();
+  document.querySelectorAll('.intro-links a, .portrait-scene .photo-link').forEach(link=>{
+    link.addEventListener('pointerenter', event=>{
+      if (event.pointerType !== 'mouse' || reduced.matches) return;
+      link.animate([
+        {translate:'0 0', rotate:'0deg'},
+        {translate:'0 -5px', rotate:'-2deg', offset:.34},
+        {translate:'0 2px', rotate:'1deg', offset:.63},
+        {translate:'0 0', rotate:'0deg'}
+      ], {duration:540, easing:'ease-out'});
+    });
+  });
   const portrait=$('.portrait-frame');
+  function localGreeting(){
+    const hour=new Date().getHours();
+    if(hour<5 || hour>=23) return tr('夜深啦，看完这页就早点睡吧～','Up late? Get some rest soon!');
+    if(hour<11) return tr('早呀，今天也要元气满满！','Good morning! Have a lovely day!');
+    if(hour<14) return tr('中午好，吃过午饭了吗？','Hi there! Had lunch yet?');
+    if(hour<18) return tr('下午好呀，来听首歌吗？','Good afternoon! Fancy a song?');
+    return tr('晚上好，今天过得怎么样？','Good evening! How was your day?');
+  }
   const greetings=tr(['嗨，你好呀！','摸摸我吧～','今天也要开心哦','看看我的相册？'],['Hello there!','Pat my head!','Have a lovely day!','See my photos?']);
   let greeting=Math.floor(Math.random()*greetings.length);
+  let firstGreeting=true;
   if(!reduced.matches){
     function greet(){
       if(!document.hidden&&!document.querySelector('dialog[open]')){
         const bubble=document.createElement('span');
         bubble.className='portrait-greeting';
         bubble.setAttribute('aria-hidden','true');
-        bubble.textContent=greetings[greeting];
+        bubble.textContent=firstGreeting ? localGreeting() : greetings[greeting];
+        firstGreeting=false;
         greeting=(greeting+1+Math.floor(Math.random()*(greetings.length-1)))%greetings.length;
         portrait.append(bubble);
         setTimeout(()=>bubble.remove(),3400);
