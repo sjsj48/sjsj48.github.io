@@ -87,7 +87,7 @@ const updates = [
 function activity() {
   return '<ol class="timeline updates">' + [...updates]
     .sort(([first], [second]) => second.localeCompare(first))
-    .map(([date, zh, en]) => `<li><time datetime="${date}">${date.slice(5).replace('-', '.')}</time><p>${tr(zh, en)}</p></li>`)
+    .map(([date, zh, en]) => `<li><time datetime="${date}">${date.slice(5).replace('-', '.')}</time><p>${icon(/留言/.test(zh)?'about':/插件|Lunar/.test(zh)?'code':'home')}${tr(zh, en)}</p></li>`)
     .join('') + '</ol>';
 }
 let updateObserver;
@@ -98,6 +98,7 @@ function animateUpdates() {
   if (!items.length) return;
   updateObserver = new IntersectionObserver(entries => {
     entries.filter(entry => entry.isIntersecting).forEach(({target}, index) => {
+      target.classList.add('revealed');
       target.animate([{opacity:0, transform:'translateY(10px)'}, {opacity:1, transform:'translateY(0)'}],
         {duration:350, delay:Math.min(index, 5)*75, easing:'ease-out', fill:'backwards'});
       updateObserver.unobserve(target);
@@ -124,6 +125,7 @@ function setupAlbum(){
     current=(index+albumCaptions.length)%albumCaptions.length;
     image.src='gallery/photo-'+(current+1)+'.jpg';
     image.alt=albumCaptions[current];
+    viewer.style.setProperty('--photo', 'url("'+image.src+'")');
     viewer.querySelector('.viewer-caption').textContent=albumCaptions[current];
     if(!reduced.matches)image.animate([{opacity:.35,transform:'scale(.985)'},{opacity:1,transform:'none'}],{duration:260});
   }
@@ -135,7 +137,15 @@ function setupAlbum(){
   document.querySelectorAll('[data-photo]').forEach(button=>button.onclick=()=>{
     show(Number(button.dataset.photo));
     play(false);
+    const from=button.getBoundingClientRect();
     viewer.showModal();
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      const to=viewer.getBoundingClientRect();
+      const dx=from.left+from.width/2-to.left-to.width/2;
+      const dy=from.top+from.height/2-to.top-to.height/2;
+      viewer.animate([{transform:'translate('+dx+'px,'+dy+'px) scale('+from.width/to.width+')',opacity:.35},
+        {transform:'none',opacity:1}],{duration:380,easing:'cubic-bezier(.2,.8,.24,1)'});
+    }
   });
   $('.viewer-close').onclick=()=>viewer.close();
   viewer.onclose=()=>clearInterval(albumTimer);
@@ -163,6 +173,8 @@ function landing(){
       <div class="intro-links"><a class="primary-glass" href="#/projects">${tr('查看项目','Projects')} ${icon('right')}</a><a href="#/about">${tr('关于我','About me')}</a></div>
     </div>
     <div class="portrait-scene">
+      <div class="orbit" aria-hidden="true"></div>
+      <div class="gems" aria-hidden="true"><b></b><b></b><b></b><b></b></div>
       <button type="button" class="portrait-frame" aria-label="${tr('摸摸头','Pat my head')}"><img src="hero-mint.png" width="1000" height="1000" alt=""></button>
       <i class="bubble"></i><i class="bubble"></i><i class="bubble"></i>
       <a class="photo-link glass" href="#/album">${icon('album')} ${tr('我的相册','My album')} ${icon('right')}</a>
@@ -218,7 +230,8 @@ function setupWelcome(){
     ],{duration:340,easing:'ease-out'});
     for(let i=0;i<3;i++){
       const bubble=document.createElement('i');
-      bubble.className='pat-bubble';
+      bubble.className='pat-bubble sparkle';
+      bubble.textContent=i===1?'♥':'✦';
       bubble.setAttribute('aria-hidden','true');
       bubble.style.left=(32+i*17)+'%';
       portrait.append(bubble);
@@ -237,7 +250,14 @@ function positionLens(){
   const active=nav.querySelector('[aria-current]');
   nav.classList.toggle('has-selection',!!active);
   if(!active)return;
-  nav.style.setProperty('--lens-x',active.offsetLeft+'px');
+  const nextX=active.offsetLeft+'px';
+  const lastX=nav.style.getPropertyValue('--lens-x');
+  if(lastX && lastX!==nextX && nav.dataset.current!==active.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+    nav.animate([{scale:'1'}, {scale:'1.28 .88',offset:.42}, {scale:'1'}],
+      {pseudoElement:'::before',duration:440,easing:'ease-out'});
+  }
+  nav.dataset.current=active.hash;
+  nav.style.setProperty('--lens-x',nextX);
   nav.style.setProperty('--lens-width',active.offsetWidth+'px');
 }
 function updateTabs(path){
@@ -976,3 +996,40 @@ document.addEventListener('click', event => {
       {pseudoElement:'::before', duration:620, easing:'ease-out'});
   }
 });
+
+const sky = document.createElement('div');
+sky.className = 'aurora';
+sky.setAttribute('aria-hidden','true');
+sky.innerHTML = `<svg viewBox="0 0 1440 900" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="silk" x2="1" y2="1">
+      <stop stop-color="#cc98ee"/><stop offset=".32" stop-color="#fff"/>
+      <stop offset=".64" stop-color="#f9bbec"/><stop offset="1" stop-color="#94ecf4"/>
+    </linearGradient>
+    <filter id="grain"><feTurbulence baseFrequency=".73" numOctaves="2" stitchTiles="stitch"/></filter>
+    <g id="ribbon" fill="url(#silk)" stroke="#fff" stroke-width="1.4">
+      <path opacity=".56" d="M-30 265 Q85 96 246 105 T650 -50 Q451 69 257 53 T-30 168Z"/>
+      <path opacity=".7" d="M-45 246 C131 16 262 210 610 -32 C303 133 133 35 -45 246Z"/>
+      <path opacity=".6" d="M-10 158 Q190 47 315 70 T602 -30" fill="none"/>
+    </g>
+  </defs>
+  <use href="#ribbon"/><use href="#ribbon" transform="translate(1440 900) rotate(180)"/>
+  <rect width="100%" height="100%" filter="url(#grain)" opacity=".055"/>
+</svg>`;
+for(let i=0;i<14;i++){
+  const star=document.createElement('i');
+  star.style.cssText='left:'+((i*37+3)%98)+'%;top:'+((i*61+10)%96)+'%;animation-delay:-'+i*.73+'s';
+  sky.append(star);
+}
+document.body.prepend(sky);
+const masthead=document.querySelector('.masthead');
+document.addEventListener('pointermove',event=>{
+  if(quietMotion.matches || event.pointerType!=='mouse') return;
+  sky.style.translate=(event.clientX/innerWidth-.5)*22+'px '+(event.clientY/innerHeight-.5)*16+'px';
+  if(masthead.contains(event.target)) masthead.style.setProperty('--shine',event.clientX-masthead.getBoundingClientRect().left+'px');
+},{passive:true});
+function syncRecord(){
+  document.body.classList.toggle('record-playing',!audio.paused && !audio.ended);
+}
+for(const event of ['playing','pause','ended','emptied']) audio.addEventListener(event,syncRecord);
+syncRecord();
