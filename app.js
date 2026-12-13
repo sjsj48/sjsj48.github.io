@@ -518,6 +518,17 @@ trigger.onclick = event => {
   }
   toggleTools(toolsPanel.hidden);
 };
+function openToolPanel(index) {
+  activeTool = index;
+  toolSections.forEach((section, i) => { section.hidden = i !== index; });
+  $('#tool-title').textContent = tr(...toolNames[index]);
+  toggleTools(false);
+  dialog.showModal();
+  if (index === 1) refreshGuestbook();
+}
+
+toolButtons[1].removeAttribute('aria-haspopup');
+toolButtons[1].removeAttribute('aria-controls');
 toolButtons.forEach((button, index) => {
   button.onclick = () => {
     if(index===3){
@@ -525,12 +536,16 @@ toolButtons.forEach((button, index) => {
       $('.site-scroll').scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
       return;
     }
-    activeTool = index;
-    toolSections.forEach((section, i) => { section.hidden = i !== index; });
-    $('#tool-title').textContent = tr(...toolNames[index]);
-    toggleTools(false);
-    dialog.showModal();
-    if(index===1)refreshGuestbook();
+    if (index === 1) {
+      toggleTools(false);
+      if (location.hash === '#/guestbook') {
+        $('.site-scroll').scrollTo({top:0,behavior:quietMotion.matches?'instant':'smooth'});
+      } else {
+        location.hash = '/guestbook';
+      }
+      return;
+    }
+    openToolPanel(index);
   };
 });
 async function closeTool(){
@@ -672,7 +687,8 @@ function renderWall(){
     stream.append(empty);
     return;
   }
-  const lanes=Math.min(6,Math.max(1,guestNotes.length));
+  const lanes = Math.min(3, Math.max(1, guestNotes.length));
+  const slots = Math.min(lanes * 2, guestNotes.length);
   stream.style.setProperty('--lanes',lanes);
   guestNotes.forEach((note,i)=>{
     const name=note.name||tr('匿名访客','Guest');
@@ -689,13 +705,19 @@ function renderWall(){
     wall.append(row);
     if(i===0 && guestFeedback==='public')row.classList.add('just-sent');
     attachGuestReplies(row,note);
-    if(i<lanes){
-      const bullet=document.createElement('span');
-      bullet.textContent=name+'：'+note.message;
-      const queue=guestNotes.filter((_,j)=>j%lanes===i);let cursor=0;
-      bullet.addEventListener('animationiteration',()=>{const next=queue[++cursor%queue.length];bullet.textContent=(next.name||tr('匿名访客','Guest'))+'：'+next.message});
-      bullet.style.setProperty('--lane',String(i%lanes));
-      bullet.style.setProperty('--delay',(-6-(i%lanes)*1.4-Math.floor(i/lanes)*10)+'s');
+    if (i < slots) {
+      const bullet = document.createElement('span');
+      const lane = i % lanes;
+      const queue = guestNotes.filter((_, index) => index % slots === i);
+      let cursor = 0;
+      bullet.textContent = name + '：' + note.message;
+      bullet.addEventListener('animationiteration', () => {
+        cursor = (cursor + 1) % queue.length;
+        const next = queue[cursor];
+        bullet.textContent = (next.name || tr('匿名访客','Guest')) + '：' + next.message;
+      });
+      bullet.style.setProperty('--lane', lane);
+      bullet.style.setProperty('--delay', (-4 - lane * 1.2 + Math.floor(i / lanes) * 7) + 's');
       stream.append(bullet);
     }
   });
@@ -703,7 +725,7 @@ function renderWall(){
 document.addEventListener('viewrender',()=>{
   renderWall();
   const write=$('#wall-write');
-  if(write){write.onclick=()=>toolButtons[1].click();refreshGuestbook();}
+  if(write){write.onclick=()=>openToolPanel(1);refreshGuestbook();}
 });
 $('#guest-wall-link').onclick=()=>closeTool();
 $('#guest-form').addEventListener('submit',async event=>{
