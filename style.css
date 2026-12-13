@@ -112,7 +112,7 @@ body { font-family: system-ui, "Microsoft YaHei", "PingFang SC", sans-serif; }
   background: linear-gradient(145deg, #fff, #c8d8eb 58%, #9db4cc);
   box-shadow: inset 0 2px 2px #fff, 0 8px 28px var(--shadow);
 }
-.quick-trigger:is(:hover,:focus-visible,:active) { background:linear-gradient(145deg,#9F91CA,#B1DEDC 52%,#FDE1D9); }
+
 .quick-trigger svg {
   width: 25px;
   fill: none;
@@ -702,7 +702,7 @@ header.masthead { background:#ffffff42!important; }
 .main-tabs { position:relative; isolation:isolate; flex-wrap:nowrap; }
 .main-tabs a { position:relative; white-space:nowrap; min-width:0; }
 .main-tabs a .ico { display:none; }
-.main-tabs::before,.primary-glass,.music-controls #play,.guest-panel #guest-submit,#wall-write,.filters button.active {
+.main-tabs a[aria-current]::before,.primary-glass,.music-controls #play,.guest-panel #guest-submit,#wall-write,.filters button.active {
   color:#493365;
   border:1px solid #fff9;
   background:linear-gradient(150deg,#faf2ffb8,#d9c2f6bc 52%,#c4b8ed9e);
@@ -710,13 +710,15 @@ header.masthead { background:#ffffff42!important; }
   backdrop-filter:blur(15px) saturate(140%);
   -webkit-backdrop-filter:blur(15px) saturate(140%);
 }
-.main-tabs::before {
-  content:""; position:absolute; inset:0 auto 0 0; z-index:-1;
-  box-sizing:border-box; width:var(--lens-width,0px); border-radius:99px;
-  pointer-events:none; opacity:0; transform:translateX(var(--lens-x,0px));
-  transition:transform .43s cubic-bezier(.2,1.22,.34,1),width .36s ease,opacity .15s;
+.main-tabs a[aria-current]{isolation:isolate}
+.main-tabs a[aria-current]::before {
+  content:"";position:absolute;inset:0;border-radius:99px;pointer-events:none;z-index:-1;
+  animation:slide-selection .33s cubic-bezier(.23,.88,.36,1.05);
 }
-.main-tabs.has-selection::before { opacity:1; }
+@keyframes slide-selection {
+  from {transform:translateX(var(--slide,0)) scaleX(1.08);opacity:.55}
+  to {transform:none;opacity:1}
+}
 .main-tabs a[aria-current] { background:transparent; color:#493365; font-weight:650; }
 .main-tabs a:active,.intro-links a:active,.pill:active,button:active { transform:scale(.95); }
 @media(max-width:850px) {
@@ -1345,12 +1347,12 @@ html[data-theme=dark] .wall-list .guest-replies .reply-badge {
 .aurora i {
   position:absolute; width:14px; aspect-ratio:1; background:white;
   clip-path:polygon(50% 0,59% 40%,100% 50%,59% 60%,50% 100%,41% 60%,0 50%,41% 40%);
-  animation:twinkle 4s ease-in-out infinite alternate;
+  animation:twinkle 1.65s ease-in-out infinite alternate;
 }
 .aurora i:nth-child(3n){width:26px}
-@keyframes twinkle { from{opacity:.18;scale:.55} to{opacity:.95;scale:1.1} }
-.aurora use {animation:silk 12s ease-in-out infinite alternate}
-@keyframes silk {to{translate:2% -3%;opacity:.62}}
+@keyframes twinkle { from{opacity:.12;scale:.42;translate:0 5px} to{opacity:1;scale:1.34;translate:0 -7px} }
+.aurora use {animation:silk 5s ease-in-out infinite alternate}
+@keyframes silk {to{translate:5% -5%;opacity:.82}}
 .masthead:hover {background-image:radial-gradient(165px 76px at var(--shine,50%) 0,#ffffffbf,transparent)}
 .main-tabs a .ico {transition:scale .32s var(--spring)}
 @media(hover:hover) {
@@ -1438,4 +1440,39 @@ html[data-theme=dark] .wall-list .guest-replies .reply-badge {
 @media(prefers-reduced-motion:reduce){
   .aurora use,.portrait-scene::after,.record-playing #quick-trigger::after,.revealed::after{animation:none}
   .photo-card:hover,.project-link:hover img{rotate:none;translate:none;scale:1}
+}
+
+.aurora i {background:radial-gradient(white 30%,#bd91ed)}
+.aurora svg use {filter:drop-shadow(0 5px 9px #b695f459)}
+.welcome .hello i {width:9px;height:9px;background:#26b389;animation:hello-light 1.7s ease-out infinite}
+@keyframes hello-light {
+  0% {box-shadow:0 0 0 0 #18bc89ad}
+  75%,100% {box-shadow:0 0 0 11px #18bc8900}
+  50% {background:#55e9b1}
+}
+.drag-hint {
+  position:absolute;bottom:calc(100% + 11px);left:50%;translate:-50% 4px;
+  padding:6px 11px;border:1px solid white;border-radius:14px;white-space:nowrap;
+  background:#fffafdf5;color:#594674;font:13px/1.5 system-ui;box-shadow:0 5px 16px #62548925;
+  pointer-events:none;opacity:0;transition:opacity .2s,translate .2s;
+}
+.quick-tools[data-direction=down] .drag-hint {bottom:auto;top:calc(100% + 11px)}
+@media(hover:hover){
+  #quick-trigger:hover {box-shadow:inset 0 2px 5px white,0 0 0 4px #ffffff70,0 7px 23px #9882c85e}
+  #quick-trigger:hover svg {scale:1.1}
+  .quick-tools:not(.orb-dragging):has(.orb-tip[hidden]) #quick-trigger[aria-expanded=false]:hover .drag-hint {opacity:1;translate:-50% 0}
+}
+@media(hover:hover) and (not (any-pointer:coarse)){
+  .quick-tools:has(#quick-trigger:hover) .orb-tip p::after {content:" · 长按可拖动"}
+  html[lang=en] .quick-tools:has(#quick-trigger:hover) .orb-tip p::after {content:" · Hold to drag"}
+}
+#changes:not(.expanded) li:not(:first-child),#changes:not(.expanded) li:first-child::after {display:none}
+#changes:not(.expanded) li:first-child {padding-bottom:0}
+#changes li:first-child time {animation:date-glint 2s ease-in-out infinite alternate}
+#changes li:first-child::before {animation:gem-glint 1.4s ease-in-out infinite alternate}
+@keyframes date-glint {to{color:#8248bb;text-shadow:0 0 9px #bc82fa88}}
+@keyframes gem-glint {from{scale:.85}to{scale:1.38;box-shadow:0 0 0 4px #c4aff64a,0 0 15px #9857fc}}
+#more-changes {margin:8px 0 0 26px;color:#634884;border-color:#ac91c68c}
+@media(prefers-reduced-motion:reduce){
+  .main-tabs a[aria-current]::before,#changes li:first-child::before{animation:none}
 }

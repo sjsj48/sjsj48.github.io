@@ -74,10 +74,11 @@ function projectDetails(project){
     <div class="actions">${actions}</div>
   </section>`;
 }
-function apply(){document.title=tr('水晶的个人主页','Amethyst’s Homepage');$('.brand').textContent=siteName();$('#site-footer').innerHTML='<span>© 2026 '+siteName()+'</span><span>'+tr('由 GPT-6.2 Astra 模型协助开发','Developed with assistance from GPT-6.2 Astra')+'</span>';document.documentElement.lang=language==='zh'?'zh-CN':'en';$('#lang').textContent=tr('EN','中文');$('#lang').title=language==='zh'?'English':'中文';if(!url)$('#track').textContent=tr('选择本地音乐','Choose local music');render()}
+function apply(){document.title=tr('水晶的个人主页','Amethyst’s Homepage');$('.brand').textContent=siteName();$('#site-footer').innerHTML='<span>© 2026 '+siteName()+'</span><span>'+tr('由 GPT-6.2 和 GPT-6.3 Astra 模型协助开发','Developed with assistance from GPT-6.2 and GPT-6.3 Astra')+'</span>';document.documentElement.lang=language==='zh'?'zh-CN':'en';$('#lang').textContent=tr('EN','中文');$('#lang').title=language==='zh'?'English':'中文';if(!url)$('#track').textContent=tr('选择本地音乐','Choose local music');render()}
 $('#lang').onclick=()=>{language=language==='zh'?'en':'zh';localStorage.setItem('sjsj-lang',language);apply()};
 function projectCard(p){return '<a class="project-link" href="#/projects/'+p.id+'"><article class="project">'+projectPreview(p)+'<h2 class="project-name">'+projectName(p)+'</h2><p>'+tr(...p.description)+'</p><div class="tags">'+p.tags.map(t=>'<span class="tag">'+t+'</span>').join('')+'</div><div class="actions"><span class="primary-glass project-cta">'+tr('查看项目详情','View project')+' '+icon('right')+'</span></div></article></a>'}
 const updates = [
+  ['2026-12-13','在 GPT-6.3 Astra 的协助下，为主页添上流动的极光和星光，更新了项目展示、相册与音乐动效。','With help from GPT-6.3 Astra, I added drifting auroras and twinkling stars and refreshed the project gallery, photos and music animations.'],
   ['2026-12-10', '完善了留言和回复功能。', 'Improved the guestbook and replies.'],
   ['2026-12-09', '个人主页主题改版，升级视觉与交互。', 'Refreshed the homepage theme, visuals and interactions.'],
   ['2026-12-08', '开始建设个人主页，采用冰银白视觉方案。', 'Started building the homepage with an ice-silver design.'],
@@ -85,14 +86,21 @@ const updates = [
   ['2026-10-31', '开发了两个 AstrBot 插件「聊天开关」和「帮你管住你的钱包」。', 'Developed two AstrBot plugins, Chat Switch and Wallet Guard.']
 ];
 function activity() {
-  return '<ol class="timeline updates">' + [...updates]
+  return '<ol id="changes" class="timeline updates">' + [...updates]
     .sort(([first], [second]) => second.localeCompare(first))
     .map(([date, zh, en]) => `<li><time datetime="${date}">${date.slice(5).replace('-', '.')}</time><p>${icon(/留言/.test(zh)?'about':/插件|Lunar/.test(zh)?'code':'home')}${tr(zh, en)}</p></li>`)
-    .join('') + '</ol>';
+    .join('') + '</ol><button class="pill" id="more-changes" aria-expanded="false" aria-controls="changes">'+tr('查看更多动态','View more updates')+'</button>';
 }
 let updateObserver;
 function animateUpdates() {
   updateObserver?.disconnect();
+  const more=$('#more-changes');
+  if(more) more.onclick=()=>{
+    const expanded=$('#changes').classList.toggle('expanded');
+    more.setAttribute('aria-expanded',String(expanded));
+    more.textContent=expanded?tr('收起动态','Show less'):tr('查看更多动态','View more updates');
+    if(!expanded) more.scrollIntoView({block:'nearest'});
+  };
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || !window.IntersectionObserver) return;
   const items = document.querySelectorAll('.updates li');
   if (!items.length) return;
@@ -245,24 +253,10 @@ function setupWelcome(){
     }
   };
 }
-function positionLens(){
-  const nav=$('#nav');
-  const active=nav.querySelector('[aria-current]');
-  nav.classList.toggle('has-selection',!!active);
-  if(!active)return;
-  const nextX=active.offsetLeft+'px';
-  const lastX=nav.style.getPropertyValue('--lens-x');
-  if(lastX && lastX!==nextX && nav.dataset.current!==active.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches){
-    nav.animate([{scale:'1'}, {scale:'1.28 .88',offset:.42}, {scale:'1'}],
-      {pseudoElement:'::before',duration:440,easing:'ease-out'});
-  }
-  nav.dataset.current=active.hash;
-  nav.style.setProperty('--lens-x',nextX);
-  nav.style.setProperty('--lens-width',active.offsetWidth+'px');
-}
 function updateTabs(path){
+  const previous=document.querySelector("#nav [aria-current]");
   const nav=$('#nav');
-  const tabs=[['/',tr('首页','Home'),'home'],['/projects',tr('项目','Projects'),'projects'],['/activity',tr('动态','Activity'),'activity'],['/album',tr('相册','Album'),'album'],['/about',tr('关于','About'),'about']];
+  const tabs=[['/',tr('首页','Home'),'home'],['/projects',tr('项目','Projects'),'projects'],['/activity',tr('更新日志','Changelog'),'activity'],['/album',tr('相册','Album'),'album'],['/about',tr('关于','About'),'about']];
   tabs.forEach(([route,label,symbol],index)=>{
     let link=nav.children[index];
     if(!link){
@@ -277,10 +271,12 @@ function updateTabs(path){
     if(path===route||(route!=='/'&&path.startsWith(route+'/')))link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
   });
-  positionLens();
+  const selected=nav.querySelector('[aria-current]');
+  if(selected && selected!==previous){
+    const delta=previous ? previous.offsetLeft-selected.offsetLeft : 0;
+    selected.style.setProperty('--slide',Math.max(-8,Math.min(8,delta))+'px');
+  }
 }
-if(window.ResizeObserver)new ResizeObserver(positionLens).observe($('#nav'));
-window.addEventListener('resize',positionLens);
 function render(){
   const path=location.hash.slice(1)||'/';
   updateTabs(path);
@@ -291,7 +287,7 @@ else if(path==='/projects'){html='<section class="glass panel page"><div class="
 else if(projects.some(project=>path==='/projects/'+project.id)){
   html=projectDetails(projects.find(project=>path==='/projects/'+project.id));
 }
-else if(path==='/activity'){html='<section class="glass panel page"><div class="eyebrow">CHANGELOG</div><h2>'+tr('个人动态','Activity')+'</h2>'+activity()+'</section>'}
+else if(path==='/activity'){html='<section class="glass panel page"><div class="eyebrow">CHANGELOG</div><h2>'+tr('更新日志','Changelog')+'</h2>'+activity()+'</section>'}
 else if(path==='/guestbook'){
   html='<section class="glass panel page message-wall"><div class="wall-heading"><h2>'+tr('留言墙','Guestbook')+'</h2><button id="wall-write" type="button">'+tr('写留言','Write a message')+'</button></div><p>'+tr('这里显示访客的公开留言。','This wall shows public messages from visitors.')+'</p><div id="guest-stream" class="guest-stream" aria-hidden="true"></div><ol id="wall-list" class="guest-list wall-list"></ol></section>';
 }
@@ -423,6 +419,13 @@ let drag;
 let suppressClick = false;
 
 const tip=$('#orb-tip');
+const dragHint=document.createElement('span');
+dragHint.className='drag-hint';
+trigger.append(dragHint);
+trigger.addEventListener('pointerenter',()=>{
+  const rect=trigger.getBoundingClientRect();
+  dragHint.style.left=Math.max(58-rect.left,Math.min(rect.width/2,innerWidth-rect.left-58))+'px';
+});
 let tipSeen=false;
 $('#orb-tip-dismiss').onclick=()=>{
   tipSeen=true;
@@ -724,7 +727,9 @@ $('#guest-form').addEventListener('submit',async event=>{
 const applySitePreferences = apply;
 apply = function () {
   applySitePreferences();
-  $('#orb-tip-text').textContent=tr('音乐和留言在这里哦','Music and messages are here');
+  const hint=tr('长按可拖动','Hold to drag');
+  dragHint.textContent=hint;
+  $('#orb-tip-text').textContent=tr('音乐和留言在这里哦','Music and messages are here')+(matchMedia('(any-pointer:coarse)').matches?' · '+hint:'');
   $('#orb-tip-dismiss').textContent=tr('我知道了','Got it');
   tip.hidden=tipSeen||!toolsPanel.hidden;
   updateDirection();
@@ -824,7 +829,7 @@ function syncNavigationBackground() {
   if (expanded === scrolled) return;
   if (!matchMedia('(min-width:851px) and (prefers-reduced-motion:no-preference)').matches) {
     topRegion.classList.toggle('is-scrolled', expanded);
-    positionLens();
+    
     return;
   }
 
@@ -838,28 +843,18 @@ function syncNavigationBackground() {
   for (const animation of navigationSlides) animation.cancel();
   const offsets = controls.map((control, index) =>
     starts[index] - control.getBoundingClientRect().left);
-  positionLens();
+  
   topRegion.style.transition = '';
   nav.style.transition = '';
 
   navigationSlides = controls.map((control, index) => {
-    const distance = offsets[index];
+    const distance = Math.max(-70,Math.min(70,offsets[index]));
     const order = expanded ? index : controls.length - index - 1;
     const timing = {duration:440, delay:order * 19, fill:'backwards',
       easing:'cubic-bezier(.22,.86,.29,1.06)'};
     const frames = [{translate:distance + 'px'}, {translate:'0px'}];
     return control.animate(frames, timing);
   });
-  // Move the selected glass highlight with its icon.
-  const selected = controls.findIndex(control => control.hasAttribute('aria-current'));
-  if (selected >= 0) {
-    const order = expanded ? selected : controls.length - selected - 1;
-    navigationSlides.push(nav.animate(
-      [{translate:offsets[selected] + 'px'}, {translate:'0px'}],
-      {pseudoElement:'::before', duration:440, delay:order * 19,
-       fill:'backwards', easing:'cubic-bezier(.22,.86,.29,1.06)'}
-    ));
-  }
 }
 scrollRegion.addEventListener('scroll', syncNavigationBackground, {passive:true});
 syncNavigationBackground();
@@ -1008,7 +1003,7 @@ sky.innerHTML = `<svg viewBox="0 0 1440 900" preserveAspectRatio="none">
     </linearGradient>
     <filter id="grain"><feTurbulence baseFrequency=".73" numOctaves="2" stitchTiles="stitch"/></filter>
     <g id="ribbon" fill="url(#silk)" stroke="#fff" stroke-width="1.4">
-      <path opacity=".56" d="M-30 265 Q85 96 246 105 T650 -50 Q451 69 257 53 T-30 168Z"/>
+      <path opacity=".85" d="M-30 265 Q85 96 246 105 T650 -50 Q451 69 257 53 T-30 168Z"/>
       <path opacity=".7" d="M-45 246 C131 16 262 210 610 -32 C303 133 133 35 -45 246Z"/>
       <path opacity=".6" d="M-10 158 Q190 47 315 70 T602 -30" fill="none"/>
     </g>
@@ -1016,7 +1011,7 @@ sky.innerHTML = `<svg viewBox="0 0 1440 900" preserveAspectRatio="none">
   <use href="#ribbon"/><use href="#ribbon" transform="translate(1440 900) rotate(180)"/>
   <rect width="100%" height="100%" filter="url(#grain)" opacity=".055"/>
 </svg>`;
-for(let i=0;i<14;i++){
+for(let i=0;i<23;i++){
   const star=document.createElement('i');
   star.style.cssText='left:'+((i*37+3)%98)+'%;top:'+((i*61+10)%96)+'%;animation-delay:-'+i*.73+'s';
   sky.append(star);
