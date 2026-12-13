@@ -91,28 +91,49 @@ function activity() {
     .map(([date, zh, en]) => `<li><time datetime="${date}">${date.slice(5).replace('-', '.')}</time><p>${icon(/留言/.test(zh)?'about':/插件|Lunar/.test(zh)?'code':'home')}${tr(zh, en)}</p></li>`)
     .join('') + '</ol><button class="pill" id="more-changes" aria-expanded="false" aria-controls="changes">'+tr('查看更多动态','View more updates')+'</button>';
 }
-let updateObserver;
 function animateUpdates() {
-  updateObserver?.disconnect();
-  const more=$('#more-changes');
-  if(more) more.onclick=()=>{
-    const expanded=$('#changes').classList.toggle('expanded');
-    more.setAttribute('aria-expanded',String(expanded));
-    more.textContent=expanded?tr('收起动态','Show less'):tr('查看更多动态','View more updates');
-    if(!expanded) more.scrollIntoView({block:'nearest'});
-  };
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !window.IntersectionObserver) return;
-  const items = document.querySelectorAll('.updates li');
-  if (!items.length) return;
-  updateObserver = new IntersectionObserver(entries => {
-    entries.filter(entry => entry.isIntersecting).forEach(({target}, index) => {
-      target.classList.add('revealed');
-      target.animate([{opacity:0, transform:'translateY(10px)'}, {opacity:1, transform:'translateY(0)'}],
-        {duration:350, delay:Math.min(index, 5)*75, easing:'ease-out', fill:'backwards'});
-      updateObserver.unobserve(target);
+  const more = $('#more-changes');
+  if (!more) return;
+  const list = $('#changes');
+  const history = [...list.children].slice(1);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let motion;
+  more.onclick = () => {
+    const opening = more.getAttribute('aria-expanded') !== 'true';
+    more.setAttribute('aria-expanded', String(opening));
+    more.textContent = opening ? tr('收起动态','Show less') : tr('查看更多动态','View more updates');
+    const start = list.getBoundingClientRect().height;
+    motion?.cancel();
+    list.classList.toggle('expanded', opening);
+    const end = list.getBoundingClientRect().height;
+    if (reduced.matches) {
+      list.classList.remove('moving');
+      return;
+    }
+    list.classList.add('expanded','moving');
+    const duration = opening ? 490 : 390;
+    motion = list.animate([{height:start+'px'}, {height:end+'px'}],
+      {duration, easing:'cubic-bezier(.32,0,.16,1)'});
+    history.forEach((item,index) => {
+      const style = getComputedStyle(item);
+      const from = {opacity:style.opacity, transform:style.transform};
+      const running = item.getAnimations();
+      running.forEach(animation => animation.cancel());
+      const hidden = {opacity:0, transform:'translateY(-8px)'};
+      const visible = {opacity:1, transform:'none'};
+      item.animate([running.length ? from : opening ? hidden : visible, opening ? visible : hidden], {
+        duration:opening ? 260 : 180, fill:'both', easing:'ease-out',
+        delay:Math.min(5,opening ? index : history.length-1-index)*30
+      });
     });
-  }, {root:document.querySelector('.site-scroll'), threshold:.2});
-  items.forEach(item => updateObserver.observe(item));
+    const current = motion;
+    current.finished.then(() => {
+      if (current !== motion) return;
+      list.classList.toggle('expanded',opening);
+      list.classList.remove('moving');
+      history.forEach(item => item.getAnimations().forEach(animation => animation.cancel()));
+    }, () => {});
+  };
 }
 const albumCaptions=['边打歌边哭 空悲切','音游痴的steam游戏墙belike','嗯对其实是个MC十年牢玩家','哦对的对的AI娘可爱捏','依旧展示我的65绯绯狐'];
 let albumTimer;
@@ -274,7 +295,7 @@ function updateTabs(path){
   const selected=nav.querySelector('[aria-current]');
   if(selected && selected!==previous){
     const delta=previous ? previous.offsetLeft-selected.offsetLeft : 0;
-    selected.style.setProperty('--slide',Math.max(-8,Math.min(8,delta))+'px');
+    selected.style.setProperty('--slide',delta+'px');
   }
 }
 function render(){
@@ -848,10 +869,10 @@ function syncNavigationBackground() {
   nav.style.transition = '';
 
   navigationSlides = controls.map((control, index) => {
-    const distance = Math.max(-70,Math.min(70,offsets[index]));
+    const distance = offsets[index];
     const order = expanded ? index : controls.length - index - 1;
-    const timing = {duration:440, delay:order * 19, fill:'backwards',
-      easing:'cubic-bezier(.22,.86,.29,1.06)'};
+    const timing = {duration:500, delay:order * 9, fill:'backwards',
+      easing:'cubic-bezier(.22,.8,.24,1)'};
     const frames = [{translate:distance + 'px'}, {translate:'0px'}];
     return control.animate(frames, timing);
   });
