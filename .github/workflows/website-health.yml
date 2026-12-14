@@ -61,7 +61,14 @@ jobs:
                       try{
                         await page.locator('#quick-trigger').click({timeout:4000});
                         await page.locator(selector).click({timeout:4000});
-                        row.checks[key+'Dialog']=await page.locator('#tool-dialog').isVisible();
+                        if(key==='guestbook'){
+                          await page.locator('#wall-write').waitFor({state:'visible',timeout:10000});
+                          await page.locator('#wall-write').click({timeout:10000});
+                        }
+                        await page.locator('#tool-dialog[open]').waitFor({state:'visible',timeout:10000});
+                        row.checks[key+'Dialog']=key==='guestbook'
+                          ? await page.locator('#guest-form').isVisible() && await page.locator('#guest-name').isVisible() && await page.locator('#guest-message').isVisible()
+                          : await page.locator('#tool-dialog').isVisible();
                         if(key==='music'){
                           row.checks.audioElement=await page.locator('#audio').count()>0;
                           const src=await page.locator('#audio').getAttribute('src');
