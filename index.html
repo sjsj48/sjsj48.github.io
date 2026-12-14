@@ -37,4 +37,23 @@
  if(document.readyState==='complete')schedule();else addEventListener('load',schedule,{once:true});
 }catch{}})();
 </script>
+<script>
+// Load the companion only after the fifth pat.
+(() => {
+ let count=0,last=0,loading=false;
+ function unlock(event){
+  if(loading || !event.target.closest('.portrait-frame'))return;
+  const now=performance.now();
+  count=now-last<1800?count+1:1;last=now;
+  if(count!==5)return;
+  loading=true;
+  const script=document.createElement('script');
+  script.src='crystal-companion-v12.js';
+  script.onload=()=>document.removeEventListener('click',unlock,true);
+  script.onerror=()=>{count=0;loading=false;script.remove()};
+  document.head.append(script);
+ }
+ document.addEventListener('click',unlock,true);
+})();
+</script>
 </body></html>
