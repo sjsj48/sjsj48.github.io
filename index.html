@@ -37,23 +37,34 @@
  if(document.readyState==='complete')schedule();else addEventListener('load',schedule,{once:true});
 }catch{}})();
 </script>
+<style>
+.portrait-frame::after{content:'✦ 连摸 5 次，召唤小水晶！';position:absolute;z-index:5;left:2%;top:3%;padding:10px 15px;border:1px solid white;background:linear-gradient(115deg,#fff,#f1e8ff 64%,#e0fafa);box-shadow:0 5px 22px #8563c53b;color:#62389a;font:600 clamp(12px,1.1vw,15px)/1.4 system-ui;border-radius:22px 22px 5px 22px;pointer-events:none;animation:patHint 16s infinite}
+html:lang(en) .portrait-frame::after{content:'✦ Pat 5 times to summon me!'}
+.portrait-frame[data-pats]::after,html:lang(en) .portrait-frame[data-pats]::after{content:attr(data-pats);animation:none}
+.pal-awake .portrait-frame::after,.portrait-frame[data-pats] .portrait-greeting{display:none}
+@keyframes patHint{0%,22%{opacity:1;translate:0 0}12%{translate:0 -5px}26%,96%{opacity:0;translate:0 4px}100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.portrait-frame::after{animation:none}}
+</style>
 <script>
-// Load the companion only after the fifth pat.
-(() => {
- let count=0,last=0,loading=false;
- function unlock(event){
-  if(loading || !event.target.closest('.portrait-frame'))return;
-  const now=performance.now();
+(()=>{
+ let count=0,last=-Infinity,busy=false,loaded=false,reset;
+ document.addEventListener('click',event=>{
+  const p=event.target.closest('.portrait-frame');
+  if(!p||busy||document.documentElement.classList.contains('pal-awake'))return;
+  const en=document.documentElement.lang.startsWith('en'),now=performance.now();
   count=now-last<1800?count+1:1;last=now;
+  clearTimeout(reset);
+  p.dataset.pats=count===5?(en?'✦ Summoning…':'✦ 小水晶来啦！'):(en?'✦ Pats ':'✦ 摸摸头 ')+count+' / 5';
+  reset=setTimeout(()=>delete p.dataset.pats,1800);
   if(count!==5)return;
-  loading=true;
+  count=0;if(loaded)return;
+  busy=true;
   const script=document.createElement('script');
-  script.src='crystal-companion-v12.js';
-  script.onload=()=>document.removeEventListener('click',unlock,true);
-  script.onerror=()=>{count=0;loading=false;script.remove()};
+  script.src='crystal-companion-v13.js';
+  script.onload=()=>{busy=false;loaded=true;delete p.dataset.pats};
+  script.onerror=()=>{busy=false;script.remove();p.dataset.pats=en?'Try again':'没连上，再试一次吧';setTimeout(()=>delete p.dataset.pats,2400)};
   document.head.append(script);
- }
- document.addEventListener('click',unlock,true);
+ },true);
 })();
 </script>
 </body></html>
