@@ -77,7 +77,7 @@ function projectDetails(project){
 function apply(){document.title=tr('水晶的个人主页','Amethyst’s Homepage');$('.brand').textContent=siteName();$('#site-footer').innerHTML='<span>© 2026 '+siteName()+'</span><span>'+tr('由 GPT-6.2 和 GPT-6.3 Astra 模型协助开发','Developed with assistance from GPT-6.2 and GPT-6.3 Astra')+'</span>';document.documentElement.lang=language==='zh'?'zh-CN':'en';$('#lang').textContent=tr('EN','中文');$('#lang').title=language==='zh'?'English':'中文';if(!url)$('#track').textContent=tr('选择本地音乐','Choose local music');render()}
 $('#lang').onclick=()=>{language=language==='zh'?'en':'zh';localStorage.setItem('sjsj-lang',language);apply()};
 function projectCard(p){return '<a class="project-link" href="#/projects/'+p.id+'"><article class="project">'+projectPreview(p)+'<h2 class="project-name">'+projectName(p)+'</h2><p>'+tr(...p.description)+'</p><div class="tags">'+p.tags.map(t=>'<span class="tag">'+t+'</span>').join('')+'</div><div class="actions"><span class="primary-glass project-cta">'+tr('查看项目详情','View project')+' '+icon('right')+'</span></div></article></a>'}
-const updates = [
+let updates = [
   ['2026-12-13','在 GPT-6.3 Astra 的协助下，为主页添上流动的极光和星光，更新了项目展示、相册与音乐动效。','With help from GPT-6.3 Astra, I added drifting auroras and twinkling stars and refreshed the project gallery, photos and music animations.'],
   ['2026-12-10', '完善了留言和回复功能。', 'Improved the guestbook and replies.'],
   ['2026-12-09', '个人主页主题改版，升级视觉与交互。', 'Refreshed the homepage theme, visuals and interactions.'],
@@ -85,17 +85,19 @@ const updates = [
   ['2026-12-07', '开发并迭代 Lunar Viewer。', 'Developed and refined Lunar Viewer.'],
   ['2026-10-31', '开发了两个 AstrBot 插件「聊天开关」和「帮你管住你的钱包」。', 'Developed two AstrBot plugins, Chat Switch and Wallet Guard.']
 ];
+function contentText(s){const el=document.createElement('span');el.textContent=s;return el.innerHTML}
 function activity() {
+ if(!updates.length)return '<p>'+tr('暂无更新','No updates yet')+'</p>';
   return '<ol id="changes" class="timeline updates">' + [...updates]
     .sort(([first], [second]) => second.localeCompare(first))
-    .map(([date, zh, en]) => `<li><time datetime="${date}">${date.slice(5).replace('-', '.')}</time><p>${icon(/留言/.test(zh)?'about':/插件|Lunar/.test(zh)?'code':'home')}${tr(zh, en)}</p></li>`)
+    .map(([date, zh, en]) => `<li><time datetime="${date}">${date.slice(5).replace('-', '.')}</time><p>${icon(/留言/.test(zh)?'about':/插件|Lunar/.test(zh)?'code':'home')}${contentText(tr(zh, en))}</p></li>`)
     .join('') + '</ol><button class="pill" id="more-changes" aria-expanded="false" aria-controls="changes">'+tr('查看更多动态','View more updates')+'</button>';
 }
 function animateUpdates() {
   const more = $('#more-changes');
   if (!more) return;
   const list = $('#changes');
-  const history = [...list.children].slice(1);
+  const history = [...list.children].slice(1);if(!history.length){more.hidden=true;return}
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let motion;
   more.onclick = () => {
@@ -135,11 +137,13 @@ function animateUpdates() {
     }, () => {});
   };
 }
-const albumCaptions=['边打歌边哭 空悲切','音游痴的steam游戏墙belike','嗯对其实是个MC十年牢玩家','哦对的对的AI娘可爱捏','依旧展示我的65绯绯狐'];
+let albumCaptions=['边打歌边哭 空悲切','音游痴的steam游戏墙belike','嗯对其实是个MC十年牢玩家','哦对的对的AI娘可爱捏','依旧展示我的65绯绯狐'];
 let albumTimer;
+let sources=albumCaptions.map((_,i)=>'gallery/photo-'+(i+1)+'.jpg');
 function albumMarkup(){
+ if(!sources.length)return '<p>'+tr('暂无照片','No photos yet')+'</p>';
   return '<section class="photo-book" aria-label="'+tr('相册','Album')+'"><div class="photo-grid">'+albumCaptions.map((caption,i)=>
-    '<button type="button" class="glass photo-card" data-photo="'+i+'"><img src="gallery/photo-'+(i+1)+'.jpg" alt="" decoding="async"><span>'+caption+icon('external')+'</span></button>'
+    '<button type="button" class="glass photo-card" data-photo="'+i+'"><img src="'+sources[i]+'" alt="" decoding="async"><span>'+contentText(caption)+icon('external')+'</span></button>'
   ).join('')+'</div><dialog class="glass viewer" aria-label="'+tr('查看照片','Photo viewer')+'"><button class="viewer-close" aria-label="'+tr('关闭','Close')+'">×</button><img alt=""><div class="viewer-caption"></div><div class="viewer-tools"><button id="album-prev" aria-label="'+tr('上一张','Previous')+'">'+icon('left')+'</button><button id="album-auto"></button><button id="album-next" aria-label="'+tr('下一张','Next')+'">'+icon('right')+'</button></div></dialog></section>';
 }
 function setupAlbum(){
@@ -152,7 +156,7 @@ function setupAlbum(){
   let startX;
   function show(index){
     current=(index+albumCaptions.length)%albumCaptions.length;
-    image.src='gallery/photo-'+(current+1)+'.jpg';
+    image.src=sources[current];
     image.alt=albumCaptions[current];
     viewer.style.setProperty('--photo', 'url("'+image.src+'")');
     viewer.querySelector('.viewer-caption').textContent=albumCaptions[current];
@@ -319,8 +323,27 @@ function updateTabs(path){
     selected.style.setProperty('--slide',delta+'px');
   }
 }
-function render(){
+let contentRequest=0;
+async function getPublished(path,seq){
+ try{
+ const {endpoint,publishableKey}=globalThis.guestConfig,origin=new URL(endpoint).origin;
+ const r=await fetch(origin+'/rest/v1/site_content?select=kind,zh,en,day,path,position&order=created_at.desc,id',{headers:{apikey:publishableKey},cache:'no-store',signal:AbortSignal.timeout(4500)});
+ if(!r.ok)return;
+ const rows=await r.json();
+ if(seq!==contentRequest||location.hash.slice(1)!==path||$('.viewer[open]')||$('#more-changes[aria-expanded=true]'))return;
+ const photos=rows.filter(r=>r.kind==='photo'&&/^(gallery\/photo-[1-5]\.jpg|[a-f0-9-]{36}\.webp)$/.test(r.path)).sort((a,b)=>b.position-a.position);
+ updates=rows.filter(r=>r.kind==='log').map(r=>[r.day,r.zh,r.en||r.zh]);
+ sources=photos.map(r=>r.path.startsWith('gallery/')?r.path:origin+'/storage/v1/object/public/site-photos/'+r.path);
+ albumCaptions=photos.map(r=>tr(r.zh,r.en||r.zh));
+ }catch{}finally{if(seq===contentRequest&&location.hash.slice(1)===path)render(true)}
+}
+function render(fromContent){
   const path=location.hash.slice(1)||'/';
+  if(fromContent!==true && ['/activity','/album'].includes(path)){
+    updateTabs(path);$('#site-footer').hidden=false;
+    $('#view').innerHTML='<div class="view"><section class="glass panel page" role="status">'+tr('正在加载…','Loading…')+'</section></div>';
+    getPublished(path,++contentRequest);return
+  }
   updateTabs(path);
   $('#site-footer').hidden=path==='/';
   let html='';
