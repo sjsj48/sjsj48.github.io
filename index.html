@@ -60,7 +60,7 @@ html:lang(en) .portrait-frame::after{content:'✦ Pat 5 times to summon me!'}
   count=0;if(loaded)return;
   busy=true;
   const script=document.createElement('script');
-  script.src='crystal-companion-v13.js';
+  script.src='crystal-companion-v14.js';
   script.onload=()=>{busy=false;loaded=true;delete p.dataset.pats};
   script.onerror=()=>{busy=false;script.remove();p.dataset.pats=en?'Try again':'没连上，再试一次吧';setTimeout(()=>delete p.dataset.pats,2400)};
   document.head.append(script);
