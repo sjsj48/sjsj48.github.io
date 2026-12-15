@@ -1,13 +1,14 @@
 const $=s=>document.querySelector(s);
 /* Performance: keep originals as fallbacks, with no change to interactive markup. */
 const optimizedImages=Object.freeze({
-  'hero-mint.png':'hero-mint.webp','avatar.jpg':'avatar.webp',
+  'hero-mint.png':'hero-1000.webp','avatar.jpg':'avatar-160.webp',
   'lunar.png':'lunar.webp','astrbot.png':'astrbot.webp',
-  'gallery/photo-1.jpg':'gallery/photo-1.webp','gallery/photo-2.jpg':'gallery/photo-2.webp',
-  'gallery/photo-3.jpg':'gallery/photo-3.webp','gallery/photo-4.jpg':'gallery/photo-4.webp',
-  'gallery/photo-5.jpg':'gallery/photo-5.webp'
+  'gallery/photo-1.jpg':'thumb-1.webp','gallery/photo-2.jpg':'thumb-2.webp',
+  'gallery/photo-3.jpg':'thumb-3.webp','gallery/photo-4.jpg':'thumb-4.webp',
+  'gallery/photo-5.jpg':'thumb-5.webp'
 });
 function optimizedImageAttrs(source){
+  if(source==='hero-mint.png')return ' srcset="hero-640.webp 640w, hero-1000.webp 1000w" sizes="(max-width: 640px) 94vw, 560px" data-optimized="true"';
   return Object.hasOwn(optimizedImages,source)?' srcset="'+optimizedImages[source]+'" data-optimized="true"':'';
 }
 document.addEventListener('error',event=>{
@@ -93,7 +94,7 @@ function projectDetails(project){
   </section>`;
 }
 function apply(){document.title=tr('水晶的个人主页','Amethyst’s Homepage');$('.brand').textContent=siteName();$('#site-footer').innerHTML='<span>© 2026 '+siteName()+'</span><span>'+tr('由 GPT-6.2 和 GPT-6.3 Astra 模型协助开发','Developed with assistance from GPT-6.2 and GPT-6.3 Astra')+'</span>';document.documentElement.lang=language==='zh'?'zh-CN':'en';$('#lang').textContent=tr('EN','中文');$('#lang').title=language==='zh'?'English':'中文';if(!url)$('#track').textContent=tr('选择本地音乐','Choose local music');render()}
-$('#lang').onclick=()=>{language=language==='zh'?'en':'zh';localStorage.setItem('sjsj-lang',language);apply()};
+$('#lang').onclick=()=>{publishedAt=0;language=language==='zh'?'en':'zh';localStorage.setItem('sjsj-lang',language);apply()};
 function projectCard(p){return '<a class="project-link" href="#/projects/'+p.id+'"><article class="project">'+projectPreview(p)+'<h2 class="project-name">'+projectName(p)+'</h2><p>'+tr(...p.description)+'</p><div class="tags">'+p.tags.map(t=>'<span class="tag">'+t+'</span>').join('')+'</div><div class="actions"><span class="primary-glass project-cta">'+tr('查看项目详情','View project')+' '+icon('right')+'</span></div></article></a>'}
 let updates = [
   ['2026-12-13','在 GPT-6.3 Astra 的协助下，为主页添上流动的极光和星光，更新了项目展示、相册与音乐动效。','With help from GPT-6.3 Astra, I added drifting auroras and twinkling stars and refreshed the project gallery, photos and music animations.'],
@@ -161,15 +162,65 @@ let sources=albumCaptions.map((_,i)=>'gallery/photo-'+(i+1)+'.jpg');
 function albumMarkup(){
  if(!sources.length)return '<p>'+tr('暂无照片','No photos yet')+'</p>';
   return '<section class="photo-book" aria-label="'+tr('相册','Album')+'"><div class="photo-grid">'+albumCaptions.map((caption,i)=>
-    '<button type="button" class="glass photo-card" data-photo="'+i+'"><img src="'+sources[i]+'"'+optimizedImageAttrs(sources[i])+' alt="" loading="lazy" decoding="async"><span>'+contentText(caption)+icon('external')+'</span></button>'
+    '<button type="button" class="glass photo-card" data-photo="'+i+'"><img src="'+sources[i]+'"'+optimizedImageAttrs(sources[i])+' alt="" '+(i===0?'loading="eager" fetchpriority="high"':'loading="lazy" decoding="async"')+'><span>'+contentText(caption)+icon('external')+'</span></button>'
   ).join('')+'</div><dialog class="glass viewer" aria-label="'+tr('查看照片','Photo viewer')+'"><button class="viewer-close" aria-label="'+tr('关闭','Close')+'">×</button><img alt=""><div class="viewer-caption"></div><div class="viewer-tools"><button id="album-prev" aria-label="'+tr('上一张','Previous')+'">'+icon('left')+'</button><button id="album-auto"></button><button id="album-next" aria-label="'+tr('下一张','Next')+'">'+icon('right')+'</button></div></dialog></section>';
 }
+let releaseDeck=()=>{};
+function setupDeck(viewer,reduced){
+ const book=viewer.closest('.photo-book'),grid=book.querySelector('.photo-grid'),cards=[...grid.children],scroller=$('.site-scroll');
+ if(cards.length<2||reduced.matches)return;
+ const hint=document.createElement('button');
+ hint.type='button';hint.className='unfold pill';
+ hint.textContent=tr('向下滑动或点击展开','Scroll or tap to unfold')+'  ↓';
+ book.prepend(hint);
+ let layout=[],distance=1,frame=0;
+ function paint(){
+  frame=0;
+  const y=Math.min(distance,Math.max(0,scroller.scrollTop)),p=y/distance,e=p*p*(3-2*p),f=1-e;
+  grid.classList.toggle('folded',p<.85);
+  grid.style.transform=y?'translateY('+y+'px)':'';
+  hint.style.opacity=Math.max(0,1-p*4);
+  hint.inert=p>.24;
+  hint.style.transform='translate(-50%,'+y+'px)';
+  for(const {card,dx,dy,angle,scale,i} of layout){
+   const s=card.style;
+   s.transform=p===1?'':'translate('+dx*f+'px,'+dy*f+'px) rotate('+angle*f+'deg) scale('+(1+(scale-1)*f)+')';
+   s.opacity=i>=5?String(e):'1';
+   card.inert=i!==0&&p<.88;
+  }
+ }
+ function measure(){
+  const w=grid.clientWidth,h=scroller.clientHeight;
+  distance=Math.round(Math.min(420,Math.max(205,h*.48)));
+  book.style.paddingBottom=distance+'px';
+  grid.style.minHeight=Math.max(0,h-108)+'px';
+  const cardW=cards[0].offsetWidth,cardH=cards[0].offsetHeight;
+  const scale=Math.min(1.42,w*(w<540?.675:.72)/cardW,h*.58/cardH);
+  const center=Math.max(cardH*scale*.6,h*.40);
+  hint.style.top=center+cardH*scale*.55+34+'px';
+  layout=cards.slice(0,12).map((card,i)=>{
+   const slot=[0,-1,1,-1.65,1.65][i]||0;
+   card.style.zIndex=12-i;
+   return {card,i,dx:w/2+slot*Math.min(w*.056,57)-card.offsetLeft-card.offsetWidth/2,dy:center+Math.abs(slot)*7-card.offsetTop-card.offsetHeight/2,angle:slot*6.5,scale};
+  });
+  paint()
+ }
+ const scroll=()=>{if(!frame)frame=requestAnimationFrame(paint)};
+ hint.onclick=()=>{scroller.scrollTo({top:distance,behavior:'smooth'})};
+ const observer=new ResizeObserver(measure);
+ observer.observe(scroller);observer.observe(cards[0]);
+ scroller.addEventListener('scroll',scroll,{passive:true});
+ measure();
+ releaseDeck=()=>{observer.disconnect();scroller.removeEventListener('scroll',scroll);cancelAnimationFrame(frame)};
+}
 function setupAlbum(){
+  releaseDeck();releaseDeck=()=>{};
   clearInterval(albumTimer);
   const viewer=$('.viewer');
   if(!viewer)return;
   const image=viewer.querySelector('img');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  setupDeck(viewer,reduced);
   let current=0;
   let startX;
   function show(index){
@@ -342,25 +393,28 @@ function updateTabs(path){
   }
 }
 let contentRequest=0;
+let publishedAt=0;
 async function getPublished(path,seq){
  try{
  const {endpoint,publishableKey}=globalThis.guestConfig,origin=new URL(endpoint).origin;
  const r=await fetch(origin+'/rest/v1/site_content?select=kind,zh,en,day,path,position&order=created_at.desc,id',{headers:{apikey:publishableKey},cache:'no-store',signal:AbortSignal.timeout(4500)});
  if(!r.ok)return;
  const rows=await r.json();
- if(seq!==contentRequest||location.hash.slice(1)!==path||$('.viewer[open]')||$('#more-changes[aria-expanded=true]'))return;
+ if(seq!==contentRequest||location.hash.slice(1)!==path)return;
+ const before=JSON.stringify(path==='/album'?[sources,albumCaptions]:updates);
+ if($('.viewer[open]')||$('#more-changes[aria-expanded=true]')||$('.site-scroll').scrollTop>20)return;
  const photos=rows.filter(r=>r.kind==='photo'&&/^(gallery\/photo-[1-5]\.jpg|[a-f0-9-]{36}\.webp)$/.test(r.path)).sort((a,b)=>b.position-a.position);
  updates=rows.filter(r=>r.kind==='log').map(r=>[r.day,r.zh,r.en||r.zh]);
  sources=photos.map(r=>r.path.startsWith('gallery/')?r.path:origin+'/storage/v1/object/public/site-photos/'+r.path);
  albumCaptions=photos.map(r=>tr(r.zh,r.en||r.zh));
- }catch{}finally{if(seq===contentRequest&&location.hash.slice(1)===path)render(true)}
+ publishedAt=Date.now();
+ if(before!==JSON.stringify(path==='/album'?[sources,albumCaptions]:updates))render(true);
+ }catch{}
 }
 function render(fromContent){
   const path=location.hash.slice(1)||'/';
   if(fromContent!==true && ['/activity','/album'].includes(path)){
-    updateTabs(path);$('#site-footer').hidden=false;
-    $('#view').innerHTML='<div class="view"><section class="glass panel page" role="status">'+tr('正在加载…','Loading…')+'</section></div>';
-    getPublished(path,++contentRequest);return
+    if(Date.now()-publishedAt>15000)getPublished(path,++contentRequest);
   }
   updateTabs(path);
   $('#site-footer').hidden=path==='/';
@@ -426,8 +480,8 @@ document.addEventListener('pointermove',event=>{
   card.style.setProperty('--x',event.clientX-rect.left+'px');
   card.style.setProperty('--y',event.clientY-rect.top+'px');
 });
-$('#pick').innerHTML=icon('music');$('#play').innerHTML=icon('play');const audio=$('#audio');$('#pick').onclick=()=>$('#file').click();$('#file').onchange=e=>{let f=e.target.files[0];if(!f)return;audio.pause();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);audio.src=url;$('#track').textContent=f.name;audio.play().catch(()=>{})};$('#play').onclick=()=>{clearAutoplayFallback();if(ctx?.state==='suspended')ctx.resume().catch(()=>{});if(!audio.getAttribute('src')){$('#file').click();return}audio.paused?audio.play().catch(()=>{}):audio.pause()};audio.onplay=()=>$('#play').innerHTML=icon('pause');audio.onpause=()=>$('#play').innerHTML=icon('play');audio.ontimeupdate=()=>{if(Number.isFinite(audio.duration)&&audio.duration>0)$('#seek').value=100*audio.currentTime/audio.duration};$('#seek').oninput=e=>{if(Number.isFinite(audio.duration))audio.currentTime=audio.duration*e.target.value/100};audio.onerror=()=>{$('#track').textContent=tr('无法播放此音频','Unable to play this audio')};apply();
-if(sessionStorage.getItem('sjsj-boot')||matchMedia('(prefers-reduced-motion:reduce)').matches){$('#boot').remove()}else{const lines=['$ terminal --init '+siteName(),'[boot] 个人终端正在启动…','[ ok ] workspace.ready = true'];lines.forEach((s,i)=>setTimeout(()=>{$('#bootlog').textContent+=s+'\n'},i*420));setTimeout(()=>{$('#boot').classList.add('done');sessionStorage.setItem('sjsj-boot','1');setTimeout(()=>$('#boot').remove(),550)},1500)}
+$('#pick').innerHTML=icon('music');$('#play').innerHTML=icon('play');const audio=$('#audio');$('#pick').onclick=()=>$('#file').click();$('#file').onchange=e=>{let f=e.target.files[0];if(!f)return;audio.pause();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);audio.src=url;$('#track').textContent=f.name;audio.play().catch(()=>{})};$('#play').onclick=()=>{clearAutoplayFallback();if(ctx?.state==='suspended')ctx.resume().catch(()=>{});if(!audio.getAttribute('src')){$('#file').click();return}audio.paused?audio.play().catch(()=>{}):audio.pause()};audio.onplay=()=>$('#play').innerHTML=icon('pause');audio.onpause=()=>$('#play').innerHTML=icon('play');audio.ontimeupdate=()=>{if(Number.isFinite(audio.duration)&&audio.duration>0)$('#seek').value=100*audio.currentTime/audio.duration};$('#seek').oninput=e=>{if(Number.isFinite(audio.duration))audio.currentTime=audio.duration*e.target.value/100};audio.onerror=()=>{$('#track').textContent=tr('无法播放此音频','Unable to play this audio')};
+if(sessionStorage.getItem('sjsj-boot')||matchMedia('(prefers-reduced-motion:reduce)').matches){$('#boot').remove()}else{const lines=['$ terminal --init '+siteName(),'[boot] 个人终端正在启动…','[ ok ] workspace.ready = true'];lines.forEach((s,i)=>setTimeout(()=>{$('#bootlog').textContent+=s+'\n'},i*110));setTimeout(()=>{$('#boot').classList.add('done');sessionStorage.setItem('sjsj-boot','1');setTimeout(()=>$('#boot').remove(),550)},360)}
 
 /* Local music library */
 const expanded=document.createElement('section');
@@ -716,7 +770,7 @@ function guestAvatar(name, owner = false) {
   image.alt = '';
   image.className = 'guest-avatar';
   if (owner) {
-    image.src = 'avatar.jpg';
+    image.src = 'avatar-160.webp';
     return image;
   }
   let seed = 17;
