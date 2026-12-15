@@ -1,0 +1,64 @@
+name: Isolated performance browser smoke test
+on:
+  push:
+    branches: [performance/20261215]
+    paths: [.github/workflows/performance-smoke.yml]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install test harness
+        run: npm install --no-save playwright@1.56.1
+      - name: Test desktop and mobile without touching live database
+        run: |
+          node --check app.js
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/sjsj-test-http.log 2>&1 &
+          cat > /tmp/sjsj-smoke.cjs <<'JS'
+          const {chromium}=require(process.cwd()+'/node_modules/playwright');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const browser=await chromium.launch({channel:'chrome',headless:true,args:['--autoplay-policy=no-user-gesture-required']});
+            for(const [label,viewport] of [['desktop',{width:1440,height:900}],['mobile',{width:390,height:844}]]){
+              const page=await browser.newPage({viewport});
+              const errors=[];
+              let heroLoaded=false,audioEarly=false;
+              page.on('pageerror',e=>errors.push(String(e)));
+              page.on('response',r=>{if(r.url().endsWith('/hero-mint.webp')&&r.ok())heroLoaded=true});
+              page.on('request',r=>{if(r.url().includes('/media/space-walk.ogg')&&!heroLoaded)audioEarly=true});
+              await page.route('https://**/*',r=>r.fulfill({status:503,body:''}));
+              await page.goto('http://127.0.0.1:8765/?noanalytics=1',{waitUntil:'domcontentloaded'});
+              await page.locator('.portrait-frame img').waitFor();
+              await page.waitForFunction(()=>{const img=document.querySelector('.portrait-frame img');return img.complete&&img.naturalWidth>0&&img.currentSrc.endsWith('hero-mint.webp')});
+              assert.equal(audioEarly,false,'audio requested before hero response');
+              await page.locator('#boot').waitFor({state:'detached',timeout:7000});
+              await page.locator('#dock-audio-toggle').click();
+              await page.waitForTimeout(250);
+              await page.locator('#dock-audio-toggle').click();
+              await page.waitForFunction(()=>!document.querySelector('#audio').paused,{timeout:5000});
+              await page.locator('#lang').click();
+              assert.equal(await page.locator('html').getAttribute('lang'),'en');
+              await page.evaluate(()=>location.hash='/projects');
+              await page.locator('.project-cover img').first().waitFor();
+              await page.waitForFunction(()=>Array.from(document.querySelectorAll('.project-cover img')).every(i=>i.complete&&i.naturalWidth>0&&i.currentSrc.endsWith('.webp')));
+              await page.evaluate(()=>location.hash='/album');
+              await page.locator('.photo-card').first().waitFor({timeout:9000});
+              assert.equal(await page.locator('.photo-card img[loading=lazy]').count(),5);
+              await page.locator('.photo-card').first().click();
+              await page.locator('.viewer[open]').waitFor();
+              await page.locator('.viewer-close').click();
+              await page.evaluate(()=>location.hash='/');
+              await page.locator('.portrait-frame').waitFor();
+              for(let i=0;i<5;i++)await page.locator('.portrait-frame').click({delay:25});
+              await page.waitForFunction(()=>document.documentElement.classList.contains('pal-awake'),{timeout:8000});
+              assert.deepEqual(errors,[]);
+              console.log(label+': homepage, WebP, delayed audio, language, projects, album, companion OK');
+              await page.close();
+            }
+            await browser.close();
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
+          node /tmp/sjsj-smoke.cjs
