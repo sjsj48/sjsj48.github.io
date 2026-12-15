@@ -1525,21 +1525,193 @@ html[data-theme=dark] .wall-list .guest-replies .reply-badge {
   .top-region::before,#more-changes::after{transition:none}
 }
 
-/* Scroll from a fanned stack to the full album. */
-.photo-book{position:relative;overflow-anchor:none}
-.photo-book .photo-grid{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-content:start;align-items:start;isolation:isolate}
-.photo-book .photo-grid .photo-card{position:relative;grid-column:auto;margin:0;min-width:0;transform-origin:center;transition:box-shadow .24s,translate .24s,rotate .24s;background:#fffef9ed}
-.photo-book .photo-grid .photo-card img{aspect-ratio:4/3;object-fit:cover}
-.photo-book .photo-grid .photo-card span{height:42px;overflow:hidden;text-align:left;white-space:nowrap;font-size:14px}
-.photo-book .photo-card span .ico{flex:none}
-.photo-book .unfold{position:absolute;left:50%;width:max-content;max-width:95%;z-index:15;padding:11px 19px;color:#534470;background:#ffffffc9;border:1px solid #b89add75;box-shadow:0 6px 24px #71439e1c;font-size:14px;transition:box-shadow .2s}
-.photo-book .unfold:hover{box-shadow:0 6px 26px #71439e44}
+/* The five faces fan out, the rest of the album is ordinary grid content. */
+.photo-book{position:relative;overflow-anchor:none;margin:0 auto 22px}
+.photo-book .photo-grid{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;align-content:start;align-items:start;isolation:isolate;padding-top:46px}
+.photo-book .photo-grid .photo-card{
+ position:relative;grid-column:auto;margin:0;min-width:0;transform-origin:center;transition:box-shadow .24s,translate .24s,rotate .24s;
+ background:linear-gradient(138deg,#fff,#faf7ff 77%,#ebf7fb);box-shadow:0 10px 32px #57336d18,inset 0 1px 1px #fff;border-color:#fff;
+}
+.photo-book .photo-grid .photo-card img{aspect-ratio:4/3;object-fit:cover;user-select:none;background:#e0dfee}
+.photo-book .photo-grid .photo-card span{height:44px;text-align:left;white-space:nowrap;font-size:14px;color:#463a58}
+.photo-book .photo-card span b{display:block;overflow:hidden;min-width:0;text-overflow:ellipsis;font-weight:550}
+.photo-book .photo-card span .ico{flex:none;color:#785aa1}
+.photo-book .photo-grid.folded{touch-action:pan-y pinch-zoom;user-select:none}
+.photo-book .photo-grid.folded .photo-card{box-shadow:0 14px 36px #54346726,0 2px 4px #67378612;translate:none;rotate:none}
+.photo-book .photo-grid.folded .photo-card:first-child{z-index:5}
+.photo-book .photo-grid.folded .photo-card:nth-child(2){z-index:4}
+.photo-book .photo-grid.folded .photo-card:nth-child(3){z-index:3}
+.photo-book .photo-grid.folded .photo-card:nth-child(4){z-index:2}
+.photo-book .photo-grid.folded .photo-card:nth-child(5){z-index:1}
+.photo-book .photo-grid.folded .photo-card:nth-child(n+6){opacity:var(--extra-opacity,0)}
 .photo-book .photo-grid .photo-card[inert]{pointer-events:none}
+.photo-book.single-photo .photo-grid{grid-template-columns:min(100%,500px);justify-content:center}
+.album-tip{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:7px;pointer-events:none;font-size:14px;font-weight:550;letter-spacing:.04em;color:#644a86}
+.album-tip .ico,.deck-tools .ico{width:18px;height:18px}
+.deck-tools,.deck-pages,.deck-tools button{display:flex;align-items:center;justify-content:center}
+.deck-tools{position:absolute;left:50%;z-index:6;gap:14px;width:max-content;max-width:100%;flex-wrap:wrap;white-space:nowrap;color:#54406f}
+.deck-tools[inert]{pointer-events:none}
+.deck-pages,.deck-tools .unfold{height:48px;border-radius:30px;border:1px solid #b399d58c;background:#fffafdd9;box-shadow:0 6px 20px #63428715,inset 0 2px 1px white}
+.deck-pages output{font:600 14px/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.05em;min-width:66px;text-align:center}
+.deck-tools button{min-width:44px;height:44px;padding:0;color:inherit;background:none;border:0;box-shadow:none;transition:translate .2s,box-shadow .2s,background-color .2s}
+.deck-tools .unfold{padding:0 17px;gap:7px;font-size:14px;background:linear-gradient(115deg,#faf3ff,#e6dbfb);color:#543678;border:1px solid #b8a2dc94}
+.deck-tools .unfold .ico{width:15px}
+@media (hover:hover) and (pointer:fine){
+ .deck-pages button:hover{background:#f0e5ff;box-shadow:0 6px 15px #71518c38;translate:0 -2px}
+ .photo-book .photo-grid:not(.folded) .photo-card:hover{box-shadow:0 15px 38px #68408230;transform:none}
+}
 @media(max-width:820px){.photo-book .photo-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}}
-@media(max-width:540px){.photo-book .photo-grid{grid-template-columns:minmax(0,1fr)}}
-
+@media(max-width:540px){
+ .photo-book .photo-grid{grid-template-columns:minmax(0,1fr)}
+ .photo-book .photo-grid .photo-card span{height:46px;font-size:15px}
+ .deck-tools{gap:8px}
+ .deck-tools .unfold{padding:0 12px;font-size:13px}
+ .deck-pages output{min-width:60px;font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){.deck-pages button:hover{translate:none}}
 body:has(.photo-book) #orb-tip{display:none}
-.photo-grid.folded .photo-card:nth-child(n+13){visibility:hidden}
-.photo-book .photo-card span{overflow-wrap:anywhere}
-@media(max-width:540px){.photo-book .photo-grid .photo-card span{height:48px;font-size:15px}}
-#boot{transition:opacity .24s}
+#more-changes[hidden]{display:none}
+#changes p{overflow-wrap:anywhere;white-space:pre-wrap}
+
+/* Outlined controls share a lift without overriding positioned elements' transforms. */
+:is(#more-changes, .profile-links .pill, .filters button, .project-detail .actions .pill, .guest-visibility .visibility-card, #wall-write, #guest-retry, #guest-submit, #music-default, #music-import, .photo-book .unfold) {
+  transition: translate .24s cubic-bezier(.2,.85,.28,1), box-shadow .23s ease, border-color .23s ease, background-color .23s ease, transform .21s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(#more-changes, .filters button, #wall-write, #guest-retry, #guest-submit, #music-default, #music-import, .photo-book .unfold):enabled:hover,
+  :is(#view .profile-links .pill, #view .project-detail .actions .pill):hover, .guest-visibility label:hover input:enabled + .visibility-card {
+    border-color:#9573bca8;
+    box-shadow:inset 0 1px 2px #fffd, 0 8px 19px #8963ae44;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :is(#more-changes, .filters button, #wall-write, #guest-retry, #guest-submit, #music-default, #music-import, .photo-book .unfold):enabled:hover:not(:active),
+    #view .profile-links .pill:hover:not(:active), .guest-visibility label:hover:not(:active) input:enabled + .visibility-card {translate:0 -3px}
+  }
+}
+:is(#more-changes, .filters button, .profile-links .pill, .project-detail .actions .pill, .photo-book .unfold):focus-visible {
+  outline:2px solid #885cbc;outline-offset:3px;
+}
+
+/* Boot console */
+#boot {
+  z-index:1000;gap:20px;justify-items:center;padding:12px;
+  background:radial-gradient(ellipse at 8% 4%,#f8d8ea,transparent 64%),radial-gradient(ellipse at 90% 13%,#fff4b9b8,transparent 56%),radial-gradient(ellipse at 80% 94%,#cceff4,transparent 60%),#f4eef9;
+  transition:opacity .28s ease;
+}
+#boot .crystal-console {
+  position:relative;overflow:hidden;width:min(480px,calc(100vw - 36px));
+  background:linear-gradient(116deg,#fffb,#ffffff75);border:1px solid #fff;
+  border-radius:22px;box-shadow:inset 0 2px 1px #fffb,0 20px 50px #6648911f;
+  animation:console-enter .35s ease-out both;
+}
+#boot .console-title {
+  display:flex;align-items:center;gap:10px;padding:14px clamp(16px,4vw,25px);
+  font:650 14px/1.3 system-ui,sans-serif;color:#524366;border-bottom:1px solid #9776b326;
+}
+#boot .console-title span {
+  width:13px;height:13px;border-radius:3px;background:linear-gradient(135deg,#91e2d3,#b898f6 66%,#efafd5);
+  transform:rotate(45deg);box-shadow:0 0 10px #9279d954;
+}
+#boot .console-title i {
+  margin-left:auto;margin-right:26px;width:8px;height:8px;border-radius:50%;
+  background:#e8aeca;box-shadow:13px 0 #d1bbf0,26px 0 #89ccbf;
+}
+#boot #bootlog {
+  display:block;width:auto;min-height:9.6em;padding:1.45em clamp(14px,4vw,25px);
+  background:none;border:0;color:#443652;
+  font:500 clamp(13px,2vw,16px)/2.15 ui-monospace,Consolas,"PingFang SC","Microsoft YaHei",monospace;
+}
+#bootlog span {display:block;animation:console-enter .21s ease-out both}
+#bootlog b {margin-right:.7em;color:#7851a4}
+#bootlog span:nth-child(3) b {color:#24755d}
+#bootlog span:last-child::after {
+  content:"";display:inline-block;width:.47em;height:1em;margin-left:.32em;vertical-align:-.13em;
+  background:#9868c9;animation:console-blink .55s steps(1,end) infinite;
+}
+#boot .crystal-console::after {
+  content:"";position:absolute;bottom:0;left:0;width:100%;height:4px;transform-origin:left;
+  background:linear-gradient(90deg,#e6a4d5,#a895ec 55%,#82d7ce);
+  animation:console-track 1.25s cubic-bezier(.25,.5,.45,1) both;
+}
+#boot .console-skip {
+  transition:translate .24s ease,box-shadow .24s ease;padding:8px 17px;font:500 13px/1.5 system-ui,sans-serif;color:#655379;
+  background:#ffffff80;border:1px solid #b5a3c782;
+}
+@media(hover:hover){#boot .console-skip:hover {box-shadow:0 8px 19px #8963ae44;translate:0 -3px}}
+@keyframes console-enter {from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
+@keyframes console-track {from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes console-blink {50%{opacity:0}}
+@media(max-height:340px){
+  #boot{gap:6px}
+  #boot #bootlog{min-height:0;padding:10px 16px;line-height:1.7;font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){#boot{display:none}}
+
+
+/* Photo lightbox */
+html:has(.album-lightbox[open]) .site-scroll{overflow:hidden}
+dialog.album-lightbox.viewer{
+  position:fixed;inset:0;margin:auto;width:min(1120px,94vw);height:min(900px,92vh);height:min(900px,92dvh);
+  min-width:0;min-height:0;max-width:none;max-height:none;padding:clamp(8px,1.1vw,15px);
+  grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(8px,1.2vh,12px);overflow:hidden;overscroll-behavior:contain;
+  background:linear-gradient(142deg,#fffbfbf2,#f5f2fcf5 62%,#e8f8fbf5);border:1px solid #ffffffeb;
+  border-radius:clamp(20px,2vw,32px);color:#332c43;box-shadow:inset 0 2px 3px white,0 20px 90px #2e224a4f;
+}
+dialog.album-lightbox[open]{display:grid}
+dialog.album-lightbox::before{content:none}
+dialog.album-lightbox::backdrop{background:#241b3e70;backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px)}
+.album-lightbox [hidden]{display:none!important}
+.album-lightbox .photo-stage{
+  position:relative;isolation:isolate;min-width:0;min-height:0;overflow:hidden;
+  border-radius:clamp(14px,1.5vw,22px);background:#ece8f4;touch-action:pan-y pinch-zoom;perspective:1400px;
+}
+.album-lightbox .photo-stage img{display:block;width:100%;height:100%;border-radius:0;object-fit:contain;touch-action:pan-y pinch-zoom;user-select:none}
+.album-lightbox .photo-stage .photo-wash{position:absolute;inset:0;object-fit:cover;filter:blur(30px);opacity:.38;transform:scale(1.18);pointer-events:none}
+.album-lightbox .photo-leaf{position:absolute;inset:0;display:grid;place-items:center;grid-template:minmax(0,1fr)/minmax(0,1fr)}
+.album-lightbox .photo-stage .photo-full{
+ width:auto;height:auto;max-width:100%;max-height:100%;border-radius:10px;box-shadow:0 8px 32px #2d22432b;
+}
+.album-lightbox .last-leaf{pointer-events:none;backface-visibility:hidden;z-index:1}
+.album-lightbox .last-leaf::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#fff4 35%,#3124430f);pointer-events:none}
+.album-lightbox .photo-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 6px 2px 12px;min-width:0}
+.album-lightbox .viewer-caption{
+ text-align:left;font-size:clamp(15px,1.4vw,18px);font-weight:550;letter-spacing:.01em;
+ line-height:1.5;margin:0;min-width:0;overflow-wrap:anywhere;white-space:pre-line;max-height:4.5em;overflow:auto;scrollbar-width:thin;
+}
+.album-lightbox .viewer-tools{flex:none;gap:8px}
+.album-lightbox button{
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:44px;height:44px;
+ margin:0;padding:0 13px;border:1px solid #ad96c888;border-radius:40px;background:#ffffffad;
+ font-size:14px;font-weight:550;color:#5c447f;white-space:nowrap;
+ transition:translate .22s,box-shadow .22s,background .22s;
+}
+.album-lightbox .viewer-close,.album-lightbox #album-prev,.album-lightbox #album-next{width:44px;padding:0}
+.album-lightbox button .ico{width:19px;height:19px;stroke-width:1.9}
+.album-lightbox #album-auto{min-width:119px;background:linear-gradient(135deg,#f5ebff,#e6d9ff)}
+.album-lightbox #album-auto[aria-pressed=true]{background:#e1d3fa}
+.album-lightbox .photo-retry{
+ position:absolute;z-index:2;border-color:#ffffffdc;background:#fffdf4e3;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 3px 15px #382b5521;
+}
+.album-lightbox .photo-head{display:flex;align-items:center;gap:12px;padding:0 4px 0 10px;color:#614683}
+.album-lightbox .photo-number{font:600 14px/1.25 system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.05em}
+.album-lightbox .photo-head>.ico{width:20px;height:20px}
+.album-lightbox .photo-progress{height:3px;flex:1;margin:0 7px;border-radius:4px;background:#dddaee}
+.album-lightbox .photo-progress::after{content:"";display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#a789de,#ce9fcf,#82c9c5);transform-origin:left;transform:scaleX(var(--album-progress));transition:transform .36s ease}
+.album-lightbox .viewer-close{position:static;flex:none;color:#523b71}
+.album-lightbox .photo-retry{bottom:12px;left:50%;margin-left:0;transform:translateX(-50%)}
+@media(hover:hover) and (pointer:fine){
+ .album-lightbox button:hover{translate:0 -3px;box-shadow:0 8px 20px #885bb846}
+}
+@media(max-width:690px) and (min-height:501px){
+ dialog.album-lightbox.viewer{width:96vw;height:min(88dvh,153vw);border-radius:22px;padding-bottom:12px}
+ .album-lightbox .photo-bar{flex-direction:column;gap:10px;padding:0 4px}
+ .album-lightbox .viewer-caption{text-align:center;font-size:15px;width:100%}
+}
+@media(max-height:500px){
+ dialog.album-lightbox.viewer{height:96vh;height:96dvh;padding:6px;gap:6px}
+ .album-lightbox .viewer-caption{font-size:14px;max-height:3em}
+ .album-lightbox .photo-bar{padding:0 4px;gap:6px}
+ .album-lightbox .viewer-tools{gap:4px}
+}
+@media(prefers-reduced-motion:reduce){.album-lightbox button:hover{translate:none}.album-lightbox .photo-progress::after{transition:none}}
+
