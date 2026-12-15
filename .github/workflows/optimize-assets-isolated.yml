@@ -1,0 +1,57 @@
+name: Isolated asset optimization
+on:
+  push:
+    branches:
+      - performance/20261215
+permissions:
+  contents: write
+jobs:
+  optimize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: performance/20261215
+      - name: Encode high-quality WebP copies and verify
+        run: |
+          python -m pip install --disable-pip-version-check Pillow
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image, ImageOps, ImageChops, ImageStat
+          import math
+          files = [Path('hero-mint.png'), Path('avatar.jpg'), Path('lunar.png'), Path('astrbot.png'), *sorted(Path('gallery').glob('photo-*.jpg'))]
+          for src in files:
+              with Image.open(src) as original:
+                  image = ImageOps.exif_transpose(original).convert('RGBA' if 'A' in original.getbands() or 'transparency' in original.info else 'RGB')
+                  dst = src.with_suffix('.webp')
+                  profile = original.info.get('icc_profile')
+                  kwargs = {'icc_profile': profile} if profile else {}
+                  # Keep pixel dimensions, preserve alpha exactly; choose a conservative quality.
+                  for quality in (96, 94, 92, 90):
+                      image.save(dst, 'WEBP', quality=quality, method=6, **kwargs)
+                      with Image.open(dst) as result:
+                          assert result.size == image.size
+                          if image.mode == 'RGBA':
+                              assert ImageChops.difference(image.getchannel('A'), result.convert('RGBA').getchannel('A')).getbbox() is None
+                          diff = ImageChops.difference(image.convert('RGB'), result.convert('RGB'))
+                          mse = sum(x*x for x in ImageStat.Stat(diff).rms)/3
+                          psnr = 99 if mse == 0 else 10*math.log10(255**2/mse)
+                      if dst.stat().st_size < src.stat().st_size and psnr >= 34:
+                          break
+                  else:
+                      image.save(dst, 'WEBP', lossless=True, method=6, **kwargs)
+                  if dst.stat().st_size >= src.stat().st_size:
+                      dst.unlink()
+                      print(f'{src}: original kept (no smaller equivalent)')
+                  else:
+                      print(f'{src}: {src.stat().st_size} -> {dst.stat().st_size} bytes')
+          PY
+      - name: Commit generated images on isolated branch only
+        run: |
+          git add -- '*.webp' 'gallery/*.webp'
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Generate verified high-quality WebP copies; retain original images'
+          git push origin HEAD:refs/heads/performance/20261215
