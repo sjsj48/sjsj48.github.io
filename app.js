@@ -1,4 +1,22 @@
 const $=s=>document.querySelector(s);
+/* Performance: keep originals as fallbacks, with no change to interactive markup. */
+const optimizedImages=Object.freeze({
+  'hero-mint.png':'hero-mint.webp','avatar.jpg':'avatar.webp',
+  'lunar.png':'lunar.webp','astrbot.png':'astrbot.webp',
+  'gallery/photo-1.jpg':'gallery/photo-1.webp','gallery/photo-2.jpg':'gallery/photo-2.webp',
+  'gallery/photo-3.jpg':'gallery/photo-3.webp','gallery/photo-4.jpg':'gallery/photo-4.webp',
+  'gallery/photo-5.jpg':'gallery/photo-5.webp'
+});
+function optimizedImageAttrs(source){
+  return Object.hasOwn(optimizedImages,source)?' srcset="'+optimizedImages[source]+'" data-optimized="true"':'';
+}
+document.addEventListener('error',event=>{
+  const image=event.target;
+  if(image instanceof HTMLImageElement&&image.hasAttribute('data-optimized')){
+    image.removeAttribute('data-optimized');
+    image.removeAttribute('srcset');
+  }
+},true);
 const shapes={home:'<path d="M3 10 12 3l9 7v9a2 2 0 0 1-2 2h-4v-6a3 3 0 0 0-6 0v6H5a2 2 0 0 1-2-2z"/>',projects:'<rect x="3" y="3" width="7" height="7" rx="2.3"/><rect x="14" y="3" width="7" height="7" rx="2.3"/><rect x="3" y="14" width="7" height="7" rx="2.3"/><rect x="14" y="14" width="7" height="7" rx="2.3"/>',activity:'<path d="M3 12h4l3-7 4 14 3-7h4"/>',about:'<circle cx="12" cy="7" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',moon:'<path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z"/><path d="m17 2 1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',language:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-5 5-5 13 0 18m0-18c5 5 5 13 0 18"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="4"/><path d="M7 3v4m10-4v4M3 10h18m-13 4h1m6 0h1m-8 3h1"/>',left:'<path d="m15 5-7 7 7 7"/>',right:'<path d="m9 5 7 7-7 7"/>',external:'<path d="M13 4h7v7m0-7-9 9M20 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h4"/>',album:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 17 5-5 4 4 3-3 4 4"/>',code:'<rect x="3" y="4" width="18" height="16" rx="4"/><path d="m7 9 3 3-3 3m6 0h4"/>',music:'<path d="M10 18V5l10-2v13M10 8l10-2"/><ellipse cx="6.5" cy="18" rx="3.5" ry="2.5"/><ellipse cx="16.5" cy="16" rx="3.5" ry="2.5"/>',play:'<path d="m9 5 11 7-11 7z" fill="currentColor" stroke="none"/>',pause:'<path d="M9 5v14m6-14v14" stroke-width="4"/>'};
 const icon=k=>'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">'+shapes[k]+'</svg>';
 function tick(){
@@ -52,7 +70,7 @@ const projects=[{description:['Minecraft 皮肤与 Lunar Client 饰品的交互�
 ];
 function projectPreview(p){
   const source=p.category==='astrbot'?'astrbot.png':'lunar.png';
-  return '<div class="project-cover preview-'+p.id+'"><img src="'+source+'" alt=""></div>';
+  return '<div class="project-cover preview-'+p.id+'"><img src="'+source+'"'+optimizedImageAttrs(source)+' decoding="async" alt=""></div>';
 }
 function projectName(p){return tr(p.name,p.english||p.name);}
 function projectDetails(project){
@@ -143,7 +161,7 @@ let sources=albumCaptions.map((_,i)=>'gallery/photo-'+(i+1)+'.jpg');
 function albumMarkup(){
  if(!sources.length)return '<p>'+tr('暂无照片','No photos yet')+'</p>';
   return '<section class="photo-book" aria-label="'+tr('相册','Album')+'"><div class="photo-grid">'+albumCaptions.map((caption,i)=>
-    '<button type="button" class="glass photo-card" data-photo="'+i+'"><img src="'+sources[i]+'" alt="" decoding="async"><span>'+contentText(caption)+icon('external')+'</span></button>'
+    '<button type="button" class="glass photo-card" data-photo="'+i+'"><img src="'+sources[i]+'"'+optimizedImageAttrs(sources[i])+' alt="" loading="lazy" decoding="async"><span>'+contentText(caption)+icon('external')+'</span></button>'
   ).join('')+'</div><dialog class="glass viewer" aria-label="'+tr('查看照片','Photo viewer')+'"><button class="viewer-close" aria-label="'+tr('关闭','Close')+'">×</button><img alt=""><div class="viewer-caption"></div><div class="viewer-tools"><button id="album-prev" aria-label="'+tr('上一张','Previous')+'">'+icon('left')+'</button><button id="album-auto"></button><button id="album-next" aria-label="'+tr('下一张','Next')+'">'+icon('right')+'</button></div></dialog></section>';
 }
 function setupAlbum(){
@@ -208,7 +226,7 @@ function landing(){
     <div class="portrait-scene">
       <div class="orbit" aria-hidden="true"></div>
       <div class="gems" aria-hidden="true"><b></b><b></b><b></b><b></b></div>
-      <button type="button" class="portrait-frame" aria-label="${tr('摸摸头','Pat my head')}"><img src="hero-mint.png" width="1000" height="1000" alt=""></button>
+      <button type="button" class="portrait-frame" aria-label="${tr('摸摸头','Pat my head')}"><img src="hero-mint.png"${optimizedImageAttrs('hero-mint.png')} fetchpriority="high" width="1000" height="1000" alt=""></button>
       <i class="bubble"></i><i class="bubble"></i><i class="bubble"></i>
       <a class="photo-link glass" href="#/album">${icon('album')} ${tr('我的相册','My album')} ${icon('right')}</a>
     </div>
@@ -362,7 +380,7 @@ else if(path==='/about'){
     '<p>一名卑微女大，也是一名随缘更新的 UP 与独立网页项目开发者，主要使用 Codex 和 DSH 协助开发。</p><p>没什么特别的爱好，平时没事就打打游戏，喜欢玩方块人、打各种音游，<del>（总是忍不住促销时在 Steam 买游戏）</del>，偶尔也会在 B 站直播《Minecraft》和《崩坏：星穹铁道》。</p><p>曾经是一名音游谱师和作曲家（已放弃），热爱把自己的小创意变成作品。</p>',
     '<p>I’m a university student, an occasional video creator and an indie web developer. I build my projects with help from Codex and DSH.</p><p>I spend my free time playing Minecraft and rhythm games <del>(and buying games whenever Steam has a sale)</del>. Sometimes I stream Minecraft and Honkai: Star Rail on Bilibili.</p><p>I used to make rhythm game charts and compose music. These days I love turning little ideas into things I can share.</p>'
   );
-  html='<section class="glass panel page bio"><div><img class="avatar" src="avatar.jpg" width="256" height="256" alt="'+siteName()+'"><h2>'+siteName()+'</h2>'+intro+'</div><img class="companion" src="companion.gif" width="480" height="480" alt="" /></section><section class="glass panel page"><h2>'+tr('个人链接','Find me online')+'</h2><div class="profile-links">'+profileLinks.map(([name,href,en],i)=>'<a class="pill" href="'+href+'" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="'+profileIconPaths[i]+'"/></svg>'+tr(name,en||name)+' '+icon('external')+'</a>').join('')+'</div></section>';
+  html='<section class="glass panel page bio"><div><img class="avatar" src="avatar.jpg"'+optimizedImageAttrs('avatar.jpg')+' width="256" height="256" alt="'+siteName()+'"><h2>'+siteName()+'</h2>'+intro+'</div><img class="companion" src="companion.gif" width="480" height="480" alt="" /></section><section class="glass panel page"><h2>'+tr('个人链接','Find me online')+'</h2><div class="profile-links">'+profileLinks.map(([name,href,en],i)=>'<a class="pill" href="'+href+'" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="'+profileIconPaths[i]+'"/></svg>'+tr(name,en||name)+' '+icon('external')+'</a>').join('')+'</div></section>';
 }
 else{html='<section class="glass panel page"><h2>404</h2><a href="#/">Home</a></section>'}
 $('#view').innerHTML='<div class="view">'+html+'</div>';setupWelcome();setupAlbum();animateUpdates();document.dispatchEvent(new Event('viewrender'));if(path==='/projects'){const update=()=>{$('#results').innerHTML=projects.filter(p=>(category==='all'||p.category===category)&&[p.name,p.english,...p.tags].join(' ').toLowerCase().includes(query.toLowerCase())).map(projectCard).join('')||'<p>'+tr('暂无匹配项目','No matching projects')+'</p>';document.querySelectorAll('[data-cat]').forEach(b=>b.classList.toggle('active',b.dataset.cat===category))};$('#search').value=query;$('#search').oninput=e=>{query=e.target.value;update()};document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{category=b.dataset.cat;update()});update()}}
@@ -466,7 +484,7 @@ $('#music-default').onclick=()=>{
 const originalApply=apply;apply=function(){originalApply();if(!url)showFeaturedTrack()};
 /* Persist local audio in IndexedDB; never upload it. */
 const musicDB=new Promise((resolve,reject)=>{const req=indexedDB.open('sjsj-music',1);req.onupgradeneeded=()=>req.result.createObjectStore('tracks');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
-musicDB.then(db=>{const req=db.transaction('tracks').objectStore('tracks').get('last');req.onsuccess=()=>{const f=req.result;if(!f||url||localStorage.getItem('sjsj-featured-audio')==='true')return;url=URL.createObjectURL(f);const wasPlaying=!audio.paused;audio.src=url;if(autoplayPending||wasPlaying)audio.play().catch(()=>{});const known=/space.walk/i.test(f.name)&&/pikasonic/i.test(f.name);$('#track').textContent=known?'Space Walk · PIKASONIC':f.name;$('.music-head strong').textContent=known?'Space Walk (PIKASONIC Remix)':f.name;$('.music-head small').textContent=known?'HOYO-MiX · PIKASONIC':'Local audio';$('.island-expanded details').hidden=!known;$('#music-current').textContent=f.name;audio.addEventListener('loadedmetadata',()=>{const p=Number(localStorage.getItem('sjsj-position')||0);if(p<audio.duration)audio.currentTime=p},{once:true})}}).catch(()=>{});
+musicDB.then(db=>{const req=db.transaction('tracks').objectStore('tracks').get('last');req.onsuccess=()=>{const f=req.result;if(!f||url||localStorage.getItem('sjsj-featured-audio')==='true')return;url=URL.createObjectURL(f);const wasPlaying=!audio.paused;audio.src=url;if((autoplayPending&&autoplayReady)||wasPlaying)audio.play().catch(()=>{});const known=/space.walk/i.test(f.name)&&/pikasonic/i.test(f.name);$('#track').textContent=known?'Space Walk · PIKASONIC':f.name;$('.music-head strong').textContent=known?'Space Walk (PIKASONIC Remix)':f.name;$('.music-head small').textContent=known?'HOYO-MiX · PIKASONIC':'Local audio';$('.island-expanded details').hidden=!known;$('#music-current').textContent=f.name;audio.addEventListener('loadedmetadata',()=>{const p=Number(localStorage.getItem('sjsj-position')||0);if(p<audio.duration)audio.currentTime=p},{once:true})}}).catch(()=>{});
 $('#file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;localStorage.removeItem('sjsj-position');localStorage.removeItem('sjsj-featured-audio');musicDB.then(db=>db.transaction('tracks','readwrite').objectStore('tracks').put(f,'last')).catch(()=>{});e.target.value=''});
 audio.addEventListener('timeupdate',()=>{if(url&&Number.isFinite(audio.currentTime))localStorage.setItem('sjsj-position',String(audio.currentTime))});
 
@@ -888,7 +906,7 @@ apply=function(){
   updateDockAudio();
 };
 
-let autoplayPending=true;
+let autoplayPending=true,autoplayReady=false;
 function clearAutoplayFallback(){
   autoplayPending=false;
   document.removeEventListener('click',resumeFromInteraction,true);
@@ -905,7 +923,20 @@ function resumeFromInteraction(event){
 document.addEventListener('click',resumeFromInteraction,true);
 document.addEventListener('keydown',resumeFromInteraction,true);
 updateDockAudio();
-audio.play().catch(()=>{});
+// Preserve autoplay and the existing trusted-interaction fallback, but let the
+// visible page and its high-priority portrait load before requesting audio.
+function startDeferredAutoplay(){
+  if(autoplayReady)return;
+  autoplayReady=true;
+  if(autoplayPending&&audio.paused)audio.play().catch(()=>{});
+}
+const firstPortrait=$('.portrait-frame img');
+const scheduleAutoplay=()=>requestAnimationFrame(()=>requestAnimationFrame(startDeferredAutoplay));
+if(firstPortrait&&!firstPortrait.complete){
+  firstPortrait.addEventListener('load',scheduleAutoplay,{once:true});
+  firstPortrait.addEventListener('error',scheduleAutoplay,{once:true});
+  setTimeout(scheduleAutoplay,4000);
+}else scheduleAutoplay();
 
 const scrollRegion = document.querySelector('.site-scroll');
 const topRegion = document.querySelector('.top-region');
