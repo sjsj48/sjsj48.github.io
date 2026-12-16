@@ -216,6 +216,17 @@ function animateUpdates() {
 let albumCaptions=['边打歌边哭 空悲切','音游痴的steam游戏墙belike','嗯对其实是个MC十年牢玩家','哦对的对的AI娘可爱捏','依旧展示我的65绯绯狐'];
 
 let sources=albumCaptions.map((_,i)=>'gallery/photo-'+(i+1)+'.jpg');
+function imageFeedback(){
+ document.querySelectorAll('.photo-card img,.bio img.companion').forEach(img=>{
+  const host=img.closest('.photo-card')||img.parentElement;
+  const status=document.createElement('span');status.className='image-load-status';status.setAttribute('role','status');status.textContent=tr('图片加载中…','Loading image…');host.append(status);
+  const ready=()=>{status.hidden=true;img.classList.remove('image-pending')};
+  const failed=()=>{status.hidden=false;status.textContent=tr('加载失败 · 点击重试','Failed · Tap to retry');status.classList.add('image-retry')};
+  img.classList.add('image-pending');img.addEventListener('load',ready);img.addEventListener('error',failed);
+  status.onclick=e=>{if(!status.classList.contains('image-retry'))return;e.preventDefault();e.stopPropagation();status.classList.remove('image-retry');status.textContent=tr('正在重试…','Retrying…');img.removeAttribute('srcset');const u=new URL(img.src,location.href);u.searchParams.set('retry',Date.now());img.src=u.href};
+  if(img.complete){if(img.naturalWidth)ready();else failed()}
+ });
+}
 function albumMarkup(){
   if(!sources.length)return '<p class="album-empty">'+tr('暂无照片','No photos yet')+'</p>';
   return '<section class="photo-book" aria-label="'+tr('相册','Album')+'">'+
@@ -714,10 +725,10 @@ else if(path==='/about'){
     '<p>一名卑微女大，也是一名随缘更新的 UP 与独立网页项目开发者，主要使用 Codex 和 DSH 协助开发。</p><p>没什么特别的爱好，平时没事就打打游戏，喜欢玩方块人、打各种音游，<del>（总是忍不住促销时在 Steam 买游戏）</del>，偶尔也会在 B 站直播《Minecraft》和《崩坏：星穹铁道》。</p><p>曾经是一名音游谱师和作曲家（已放弃），热爱把自己的小创意变成作品。</p>',
     '<p>I’m a university student, an occasional video creator and an indie web developer. I build my projects with help from Codex and DSH.</p><p>I spend my free time playing Minecraft and rhythm games <del>(and buying games whenever Steam has a sale)</del>. Sometimes I stream Minecraft and Honkai: Star Rail on Bilibili.</p><p>I used to make rhythm game charts and compose music. These days I love turning little ideas into things I can share.</p>'
   );
-  html='<section class="glass panel page bio"><div><img class="avatar" src="assets/avatar/avatar.jpg"'+optimizedImageAttrs('assets/avatar/avatar.jpg')+' width="256" height="256" alt="'+siteName()+'"><h2>'+siteName()+'</h2>'+intro+'</div><img class="companion" src="assets/companion/companion.gif" width="480" height="480" alt="" /></section><section class="glass panel page"><h2>'+tr('个人链接','Find me online')+'</h2><div class="profile-links">'+profileLinks.map(([name,href,en],i)=>'<a class="pill" href="'+href+'" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="'+profileIconPaths[i]+'"/></svg>'+tr(name,en||name)+' '+icon('external')+'</a>').join('')+'</div></section>';
+  html='<section class="glass panel page bio"><div><img class="avatar" src="assets/avatar/avatar.jpg"'+optimizedImageAttrs('assets/avatar/avatar.jpg')+' width="256" height="256" alt="'+siteName()+'"><h2>'+siteName()+'</h2>'+intro+'</div><img class="companion" decoding="async" src="assets/companion/companion.gif" width="480" height="480" alt="" /></section><section class="glass panel page"><h2>'+tr('个人链接','Find me online')+'</h2><div class="profile-links">'+profileLinks.map(([name,href,en],i)=>'<a class="pill" href="'+href+'" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="'+profileIconPaths[i]+'"/></svg>'+tr(name,en||name)+' '+icon('external')+'</a>').join('')+'</div></section>';
 }
 else{html='<section class="glass panel page"><h2>404</h2><a href="#/">Home</a></section>'}
-$('#view').innerHTML='<div class="view">'+html+'</div>';if($('#retry-logs'))$('#retry-logs').onclick=()=>render();setupWelcome();setupAlbum();animateUpdates();document.dispatchEvent(new Event('viewrender'));if(path==='/projects'){const update=()=>{$('#results').innerHTML=projects.filter(p=>(category==='all'||p.category===category)&&[p.name,p.english,...p.tags].join(' ').toLowerCase().includes(query.toLowerCase())).map(projectCard).join('')||'<p>'+tr('暂无匹配项目','No matching projects')+'</p>';document.querySelectorAll('[data-cat]').forEach(b=>b.classList.toggle('active',b.dataset.cat===category))};$('#search').value=query;$('#search').oninput=e=>{query=e.target.value;update()};document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{category=b.dataset.cat;update()});update()}}
+$('#view').innerHTML='<div class="view">'+html+'</div>';if($('#retry-logs'))$('#retry-logs').onclick=()=>render();imageFeedback();setupWelcome();setupAlbum();animateUpdates();document.dispatchEvent(new Event('viewrender'));if(path==='/projects'){const update=()=>{$('#results').innerHTML=projects.filter(p=>(category==='all'||p.category===category)&&[p.name,p.english,...p.tags].join(' ').toLowerCase().includes(query.toLowerCase())).map(projectCard).join('')||'<p>'+tr('暂无匹配项目','No matching projects')+'</p>';document.querySelectorAll('[data-cat]').forEach(b=>b.classList.toggle('active',b.dataset.cat===category))};$('#search').value=query;$('#search').oninput=e=>{query=e.target.value;update()};document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{category=b.dataset.cat;update()});update()}}
 let navigationId=0;
 window.addEventListener('hashchange',async()=>{
   const id=++navigationId;

@@ -1,0 +1,26 @@
+name: Convert companion animation
+on:
+  push:
+    paths:
+      - '.github/workflows/convert-companion.yml'
+      - 'assets/companion/companion.gif'
+permissions:
+  contents: write
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y webp
+      - run: |
+          gif2webp -q 80 -m 6 assets/companion/companion.gif -o assets/companion/companion.webp
+          test -s assets/companion/companion.webp
+          if [ "$(stat -c%s assets/companion/companion.webp)" -lt "$(stat -c%s assets/companion/companion.gif)" ]; then
+            python -c "from pathlib import Path; p=Path('scripts/app.js'); s=p.read_text(); p.write_text(s.replace('src=\"assets/companion/companion.gif\"','src=\"assets/companion/companion.webp\"'))"
+            sed -i 's/app.js?v=crystal25/app.js?v=crystal26/' index.html
+            git config user.name github-actions
+            git config user.email github-actions@github.com
+            git add assets/companion/companion.webp scripts/app.js index.html
+            git commit -m "Use smaller animated WebP companion"
+            git push
+          fi

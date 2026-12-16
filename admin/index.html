@@ -348,10 +348,14 @@ async function saveEntry(remove){
  const file=$('editPhoto').files[0];
  if(file){
  if(file.size>25000000)throw Error('请选择 25 MB 以内的照片');
- const img=await createImageBitmap(file),canvas=document.createElement('canvas'),ratio=Math.min(1,2400/Math.max(img.width,img.height));
+ const img=await createImageBitmap(file),canvas=document.createElement('canvas'),ratio=Math.min(1,1600/Math.max(img.width,img.height));
  canvas.width=Math.max(1,Math.round(img.width*ratio));canvas.height=Math.max(1,Math.round(img.height*ratio));
  canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);img.close();
- const blob=await new Promise(done=>canvas.toBlob(done,'image/webp',.89));
+ let blob;
+ for(const quality of [.82,.72,.62,.52]){
+   blob=await new Promise(done=>canvas.toBlob(done,'image/webp',quality));
+   if(blob&&blob.size<=350000)break;
+ }
  if(!blob||blob.type!=='image/webp'||blob.size>5242880)throw Error('请使用支持 WebP 的浏览器或选择较小图片');
  data.path=crypto.randomUUID()+'.webp';
  const upload=await bucket.upload(data.path,blob,{contentType:'image/webp'});

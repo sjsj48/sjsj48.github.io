@@ -1718,3 +1718,5 @@ dialog.album-lightbox::backdrop{background:#241b3e70;backdrop-filter:blur(15px);
 }
 @media(prefers-reduced-motion:reduce){.album-lightbox button:hover{translate:none}.album-lightbox .photo-progress::after{transition:none}}
 
+
+.photo-card,.bio{position:relative}.image-load-status{position:absolute!important;z-index:5;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%);width:max-content;max-width:85%;padding:8px 14px!important;border-radius:20px;background:rgba(150,150,170,.16);backdrop-filter:blur(12px);font-size:12px;pointer-events:none;text-align:center}.image-load-status[hidden]{display:none!important}.image-load-status.image-retry{pointer-events:auto;cursor:pointer}.image-pending{opacity:0!important}
