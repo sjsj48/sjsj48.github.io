@@ -1,14 +1,14 @@
 const $=s=>document.querySelector(s);
 /* Performance: keep originals as fallbacks, with no change to interactive markup. */
 const optimizedImages=Object.freeze({
-  'hero-mint.png':'hero-1000.webp','avatar.jpg':'avatar-160.webp',
-  'lunar.png':'lunar.webp','astrbot.png':'astrbot.webp',
-  'gallery/photo-1.jpg':'thumb-1.webp','gallery/photo-2.jpg':'thumb-2.webp',
-  'gallery/photo-3.jpg':'thumb-3.webp','gallery/photo-4.jpg':'thumb-4.webp',
-  'gallery/photo-5.jpg':'thumb-5.webp'
+  'assets/hero/hero-mint.png':'assets/hero/hero-1000.webp','assets/avatar/avatar.jpg':'assets/avatar/avatar-160.webp',
+  'assets/projects/lunar.png':'assets/projects/lunar.webp','assets/projects/astrbot.png':'assets/projects/astrbot.webp',
+  'gallery/photo-1.jpg':'assets/thumbnails/thumb-1.webp','gallery/photo-2.jpg':'assets/thumbnails/thumb-2.webp',
+  'gallery/photo-3.jpg':'assets/thumbnails/thumb-3.webp','gallery/photo-4.jpg':'assets/thumbnails/thumb-4.webp',
+  'gallery/photo-5.jpg':'assets/thumbnails/thumb-5.webp'
 });
 function optimizedImageAttrs(source){
-  if(source==='hero-mint.png')return ' srcset="hero-640.webp 640w, hero-1000.webp 1000w" sizes="(max-width: 640px) 94vw, 560px" data-optimized="true"';
+  if(source==='assets/hero/hero-mint.png')return ' srcset="assets/hero/hero-640.webp 640w, assets/hero/hero-1000.webp 1000w" sizes="(max-width: 640px) 94vw, 560px" data-optimized="true"';
   return Object.hasOwn(optimizedImages,source)?' srcset="'+optimizedImages[source]+'" data-optimized="true"':'';
 }
 document.addEventListener('error',event=>{
@@ -70,7 +70,7 @@ const projects=[{description:['Minecraft 皮肤与 Lunar Client 饰品的交互�
    compatibility:'AstrBot ≥ 4.13, < 5 · QQ / Telegram / Discord / Slack / WebChat'}
 ];
 function projectPreview(p){
-  const source=p.category==='astrbot'?'astrbot.png':'lunar.png';
+  const source=p.category==='astrbot'?'assets/projects/astrbot.png':'assets/projects/lunar.png';
   return '<div class="project-cover preview-'+p.id+'"><img src="'+source+'"'+optimizedImageAttrs(source)+' decoding="async" alt=""></div>';
 }
 function projectName(p){return tr(p.name,p.english||p.name);}
@@ -521,7 +521,7 @@ function landing(){
     <div class="portrait-scene">
       <div class="orbit" aria-hidden="true"></div>
       <div class="gems" aria-hidden="true"><b></b><b></b><b></b><b></b></div>
-      <button type="button" class="portrait-frame" aria-label="${tr('摸摸头','Pat my head')}"><img src="hero-mint.png"${optimizedImageAttrs('hero-mint.png')} fetchpriority="high" width="1000" height="1000" alt=""></button>
+      <button type="button" class="portrait-frame" aria-label="${tr('摸摸头','Pat my head')}"><img src="assets/hero/hero-mint.png"${optimizedImageAttrs('assets/hero/hero-mint.png')} fetchpriority="high" width="1000" height="1000" alt=""></button>
       <i class="bubble"></i><i class="bubble"></i><i class="bubble"></i>
       <a class="photo-link glass" href="#/album">${icon('album')} ${tr('我的相册','My album')} ${icon('right')}</a>
     </div>
@@ -709,7 +709,7 @@ else if(path==='/about'){
     '<p>一名卑微女大，也是一名随缘更新的 UP 与独立网页项目开发者，主要使用 Codex 和 DSH 协助开发。</p><p>没什么特别的爱好，平时没事就打打游戏，喜欢玩方块人、打各种音游，<del>（总是忍不住促销时在 Steam 买游戏）</del>，偶尔也会在 B 站直播《Minecraft》和《崩坏：星穹铁道》。</p><p>曾经是一名音游谱师和作曲家（已放弃），热爱把自己的小创意变成作品。</p>',
     '<p>I’m a university student, an occasional video creator and an indie web developer. I build my projects with help from Codex and DSH.</p><p>I spend my free time playing Minecraft and rhythm games <del>(and buying games whenever Steam has a sale)</del>. Sometimes I stream Minecraft and Honkai: Star Rail on Bilibili.</p><p>I used to make rhythm game charts and compose music. These days I love turning little ideas into things I can share.</p>'
   );
-  html='<section class="glass panel page bio"><div><img class="avatar" src="avatar.jpg"'+optimizedImageAttrs('avatar.jpg')+' width="256" height="256" alt="'+siteName()+'"><h2>'+siteName()+'</h2>'+intro+'</div><img class="companion" src="companion.gif" width="480" height="480" alt="" /></section><section class="glass panel page"><h2>'+tr('个人链接','Find me online')+'</h2><div class="profile-links">'+profileLinks.map(([name,href,en],i)=>'<a class="pill" href="'+href+'" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="'+profileIconPaths[i]+'"/></svg>'+tr(name,en||name)+' '+icon('external')+'</a>').join('')+'</div></section>';
+  html='<section class="glass panel page bio"><div><img class="avatar" src="assets/avatar/avatar.jpg"'+optimizedImageAttrs('assets/avatar/avatar.jpg')+' width="256" height="256" alt="'+siteName()+'"><h2>'+siteName()+'</h2>'+intro+'</div><img class="companion" src="assets/companion/companion.gif" width="480" height="480" alt="" /></section><section class="glass panel page"><h2>'+tr('个人链接','Find me online')+'</h2><div class="profile-links">'+profileLinks.map(([name,href,en],i)=>'<a class="pill" href="'+href+'" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="'+profileIconPaths[i]+'"/></svg>'+tr(name,en||name)+' '+icon('external')+'</a>').join('')+'</div></section>';
 }
 else{html='<section class="glass panel page"><h2>404</h2><a href="#/">Home</a></section>'}
 $('#view').innerHTML='<div class="view">'+html+'</div>';setupWelcome();setupAlbum();animateUpdates();document.dispatchEvent(new Event('viewrender'));if(path==='/projects'){const update=()=>{$('#results').innerHTML=projects.filter(p=>(category==='all'||p.category===category)&&[p.name,p.english,...p.tags].join(' ').toLowerCase().includes(query.toLowerCase())).map(projectCard).join('')||'<p>'+tr('暂无匹配项目','No matching projects')+'</p>';document.querySelectorAll('[data-cat]').forEach(b=>b.classList.toggle('active',b.dataset.cat===category))};$('#search').value=query;$('#search').oninput=e=>{query=e.target.value;update()};document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{category=b.dataset.cat;update()});update()}}
@@ -876,7 +876,19 @@ document.addEventListener('visibilitychange',()=>{
   syncSpectrum();
 });
 const seek=$('#seek'),playButton=$('#play'),musicNote=$('#music-current');
-const featuredTrack='media/space-walk.ogg';
+const featuredTrack='media/space-walk.mp3';
+const backupTrack='media/space-walk.ogg';
+let fallbackUsed=false, retryUsed=false, recoveryTimer=0, wantsPlayback=false;
+function recoverAudio(){
+  if(url||!wantsPlayback)return false;
+  if(fallbackUsed&&retryUsed)return false;
+  const position=Number.isFinite(audio.currentTime)?audio.currentTime:0;
+  if(!fallbackUsed){fallbackUsed=true;audio.src=backupTrack;}else{retryUsed=true;audio.load();}
+  restorePosition=position;
+  sourceVersion++;
+  playMusic();
+  return true;
+}
 let scrubbing=false,sourceVersion=0,positionSaved=0,restorePosition=0,bufferTimer=0;
 let fileName='',notice='';
 musicNote.setAttribute('role','status');
@@ -910,7 +922,7 @@ function savePosition(force=false){
 audio.addEventListener('timeupdate',()=>{updateMusicTimes();savePosition()});
 window.addEventListener('pagehide',()=>savePosition(true));
 audio.addEventListener('loadedmetadata',()=>{
-  if(restorePosition>0&&restorePosition<audio.duration&&url)audio.currentTime=restorePosition;
+  if(restorePosition>0&&restorePosition<audio.duration)audio.currentTime=restorePosition;
   restorePosition=0;
   updateMusicTimes();
 });
@@ -927,6 +939,9 @@ function playbackState(active){
   syncSpectrum();
 }
 function musicError(){
+  clearTimeout(recoveryTimer);
+  if(recoverAudio())return;
+  wantsPlayback=false;
   clearTimeout(bufferTimer);
   playbackState(false);
   musicStatus(tr('音乐加载失败，点播放重试','Audio unavailable. Press play to retry.'));
@@ -935,6 +950,7 @@ function musicError(){
 audio.addEventListener('error',musicError);
 audio.addEventListener('play',()=>{playButton.innerHTML=icon('pause')});
 audio.addEventListener('playing',()=>{
+  clearTimeout(recoveryTimer);
   clearTimeout(bufferTimer);
   musicStatus('');
   playbackState(true);
@@ -945,7 +961,7 @@ function buffering(){
   playbackState(false);
   clearTimeout(bufferTimer);
   bufferTimer=setTimeout(()=>{
-    if(!audio.paused&&audio.readyState<3)musicStatus(tr('正在缓冲…','Buffering…'));
+    if(!audio.paused&&audio.readyState<3){musicStatus(tr('正在缓冲…','Buffering…'));clearTimeout(recoveryTimer);recoveryTimer=setTimeout(()=>{if(wantsPlayback&&!audio.paused&&audio.readyState<3)musicError()},10000);}
   },380);
 }
 for(const event of ['waiting','stalled'])audio.addEventListener(event,buffering);
@@ -958,6 +974,9 @@ for(const event of ['pause','ended','emptied'])audio.addEventListener(event,()=>
   savePosition(true);
 });
 function playMusic(gesture=false){
+  wantsPlayback=true;
+  clearTimeout(recoveryTimer);
+  recoveryTimer=setTimeout(()=>{if(wantsPlayback&&audio.readyState<3)musicError()},10000);
   if(gesture){
     enableSpectrum();
     if(audio.error)audio.load();
@@ -966,13 +985,15 @@ function playMusic(gesture=false){
   audio.play().catch(error=>{
     if(token!==sourceVersion||error.name==='AbortError')return;
     if(error.name==='NotAllowedError'){
+      wantsPlayback=false;clearTimeout(recoveryTimer);
       if(gesture)musicStatus(tr('请再次点播放','Tap play again'));
     }else musicError();
   });
 }
 playButton.onclick=()=>{
   clearAutoplayFallback();
-  if(!audio.paused&&!audio.error){audio.pause();return}
+  if(!audio.paused&&!audio.error){wantsPlayback=false;clearTimeout(recoveryTimer);audio.pause();return}
+  if(audio.error){fallbackUsed=false;retryUsed=false;}
   if(!selectedSource)selectSource(null);
   playMusic(true);
 };
@@ -992,6 +1013,8 @@ function openLibrary(){
 }
 function selectSource(file,resume=0){
   sourceVersion++;
+  clearTimeout(recoveryTimer);
+  wantsPlayback=false;fallbackUsed=false;retryUsed=false;
   selectedSource=true;
   audio.pause();
   const previous=url;
@@ -1268,7 +1291,7 @@ function guestAvatar(name, owner = false) {
   image.alt = '';
   image.className = 'guest-avatar';
   if (owner) {
-    image.src = 'avatar-160.webp';
+    image.src = 'assets/avatar/avatar-160.webp';
     return image;
   }
   let seed = 17;
@@ -1483,7 +1506,8 @@ function startDeferredAutoplay(){
   if(autoplayReady)return;
   autoplayReady=true;
   trackReady.then(()=>{
-    if(!navigator.connection?.saveData)audio.preload='auto';
+    if(navigator.connection?.saveData)return;
+    audio.preload='auto';
     if(autoplayPending&&audio.paused)playMusic();
   });
 }
