@@ -881,9 +881,9 @@ const backupTrack='media/space-walk.ogg';
 let fallbackUsed=false, retryUsed=false, recoveryTimer=0, wantsPlayback=false;
 function recoverAudio(){
   if(url||!wantsPlayback)return false;
-  if(fallbackUsed&&retryUsed)return false;
+  if(fallbackUsed)return false;
   const position=Number.isFinite(audio.currentTime)?audio.currentTime:0;
-  if(!fallbackUsed){fallbackUsed=true;audio.src=backupTrack;}else{retryUsed=true;audio.load();}
+  if(!retryUsed){retryUsed=true;audio.load();}else{fallbackUsed=true;audio.src=backupTrack;}
   restorePosition=position;
   sourceVersion++;
   playMusic();
@@ -961,7 +961,7 @@ function buffering(){
   playbackState(false);
   clearTimeout(bufferTimer);
   bufferTimer=setTimeout(()=>{
-    if(!audio.paused&&audio.readyState<3){musicStatus(tr('正在缓冲…','Buffering…'));clearTimeout(recoveryTimer);recoveryTimer=setTimeout(()=>{if(wantsPlayback&&!audio.paused&&audio.readyState<3)musicError()},10000);}
+    if(!audio.paused&&audio.readyState<3){musicStatus(tr('正在缓冲…','Buffering…'));clearTimeout(recoveryTimer);recoveryTimer=setTimeout(()=>{if(wantsPlayback&&!audio.paused&&audio.readyState<3)musicError()},30000);}
   },380);
 }
 for(const event of ['waiting','stalled'])audio.addEventListener(event,buffering);
@@ -976,7 +976,7 @@ for(const event of ['pause','ended','emptied'])audio.addEventListener(event,()=>
 function playMusic(gesture=false){
   wantsPlayback=true;
   clearTimeout(recoveryTimer);
-  recoveryTimer=setTimeout(()=>{if(wantsPlayback&&audio.readyState<3)musicError()},10000);
+  recoveryTimer=setTimeout(()=>{if(wantsPlayback&&audio.readyState<3)musicError()},30000);
   if(gesture){
     enableSpectrum();
     if(audio.error)audio.load();
@@ -992,7 +992,7 @@ function playMusic(gesture=false){
 }
 playButton.onclick=()=>{
   clearAutoplayFallback();
-  if(!audio.paused&&!audio.error){wantsPlayback=false;clearTimeout(recoveryTimer);audio.pause();return}
+  if(wantsPlayback&&!audio.error){wantsPlayback=false;clearTimeout(recoveryTimer);audio.pause();return}
   if(audio.error){fallbackUsed=false;retryUsed=false;}
   if(!selectedSource)selectSource(null);
   playMusic(true);
@@ -1507,7 +1507,7 @@ function startDeferredAutoplay(){
   autoplayReady=true;
   trackReady.then(()=>{
     if(navigator.connection?.saveData)return;
-    audio.preload='auto';
+    audio.preload='metadata';
     if(autoplayPending&&audio.paused)playMusic();
   });
 }
@@ -1516,7 +1516,7 @@ const scheduleAutoplay=()=>requestAnimationFrame(()=>requestAnimationFrame(start
 if(firstPortrait&&!firstPortrait.complete){
   firstPortrait.addEventListener('load',scheduleAutoplay,{once:true});
   firstPortrait.addEventListener('error',scheduleAutoplay,{once:true});
-  setTimeout(scheduleAutoplay,4000);
+  setTimeout(scheduleAutoplay,15000);
 }else scheduleAutoplay();
 
 const scrollRegion = document.querySelector('.site-scroll');
