@@ -1,14 +1,14 @@
 const $=s=>document.querySelector(s);
 /* Performance: keep originals as fallbacks, with no change to interactive markup. */
 const optimizedImages=Object.freeze({
-  'assets/hero/hero-mint.png':'assets/hero/hero-1000.webp','assets/avatar/avatar.jpg':'assets/avatar/avatar-160.webp',
+  'assets/hero/hero-640.webp':'assets/hero/hero-1000.webp','assets/avatar/avatar.jpg':'assets/avatar/avatar-160.webp',
   'assets/projects/lunar.png':'assets/projects/lunar.webp','assets/projects/astrbot.png':'assets/projects/astrbot.webp',
   'gallery/photo-1.jpg':'assets/thumbnails/thumb-1.webp','gallery/photo-2.jpg':'assets/thumbnails/thumb-2.webp',
   'gallery/photo-3.jpg':'assets/thumbnails/thumb-3.webp','gallery/photo-4.jpg':'assets/thumbnails/thumb-4.webp',
   'gallery/photo-5.jpg':'assets/thumbnails/thumb-5.webp'
 });
 function optimizedImageAttrs(source){
-  if(source==='assets/hero/hero-mint.png')return ' srcset="assets/hero/hero-640.webp 640w, assets/hero/hero-1000.webp 1000w" sizes="(max-width: 640px) 94vw, 560px" data-optimized="true"';
+  if(source==='assets/hero/hero-640.webp')return ' srcset="assets/hero/hero-640.webp 640w, assets/hero/hero-1000.webp 1000w" sizes="(max-width: 640px) 94vw, 560px" data-optimized="true"';
   return Object.hasOwn(optimizedImages,source)?' srcset="'+optimizedImages[source]+'" data-optimized="true"':'';
 }
 document.addEventListener('error',event=>{
@@ -521,7 +521,7 @@ function landing(){
     <div class="portrait-scene">
       <div class="orbit" aria-hidden="true"></div>
       <div class="gems" aria-hidden="true"><b></b><b></b><b></b><b></b></div>
-      <button type="button" class="portrait-frame" aria-label="${tr('摸摸头','Pat my head')}"><img src="assets/hero/hero-mint.png"${optimizedImageAttrs('assets/hero/hero-mint.png')} fetchpriority="high" width="1000" height="1000" alt=""></button>
+      <button type="button" class="portrait-frame" aria-label="${tr('摸摸头','Pat my head')}"><img src="assets/hero/hero-640.webp"${optimizedImageAttrs('assets/hero/hero-640.webp')} fetchpriority="high" width="1000" height="1000" alt=""></button>
       <i class="bubble"></i><i class="bubble"></i><i class="bubble"></i>
       <a class="photo-link glass" href="#/album">${icon('album')} ${tr('我的相册','My album')} ${icon('right')}</a>
     </div>
@@ -919,7 +919,7 @@ function savePosition(force=false){
   try{localStorage.setItem('sjsj-position',String(audio.currentTime))}catch{}
   positionSaved=performance.now();
 }
-audio.addEventListener('timeupdate',()=>{updateMusicTimes();savePosition()});
+audio.addEventListener('timeupdate',()=>{updateMusicTimes();savePosition();if(!audioCacheRequested&&!url&&!fallbackUsed&&audio.duration>0&&audio.buffered.length&&audio.buffered.end(audio.buffered.length-1)>=audio.duration-1&&!navigator.connection?.saveData&&navigator.serviceWorker?.controller){audioCacheRequested=true;navigator.serviceWorker.controller.postMessage('cache-featured-audio')}});
 window.addEventListener('pagehide',()=>savePosition(true));
 audio.addEventListener('loadedmetadata',()=>{
   if(restorePosition>0&&restorePosition<audio.duration)audio.currentTime=restorePosition;
@@ -949,6 +949,7 @@ function musicError(){
 }
 audio.addEventListener('error',musicError);
 audio.addEventListener('play',()=>{playButton.innerHTML=icon('pause')});
+let audioCacheRequested=false;
 audio.addEventListener('playing',()=>{
   clearTimeout(recoveryTimer);
   clearTimeout(bufferTimer);
