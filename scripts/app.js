@@ -638,17 +638,20 @@ function updateTabs(path){
 }
 let contentRequest=0;
 let publishedAt=0;
+let logState='idle';
 async function getPublished(path,seq){
+  const active=()=>seq===contentRequest&&location.hash.slice(1)===path;
   try{
     const {endpoint,publishableKey}=globalThis.guestConfig,origin=new URL(endpoint).origin;
-    const active=()=>seq===contentRequest&&location.hash.slice(1)===path;
     const rows=[],limit=250;
     for(;;){
       const r=await fetch(origin+'/rest/v1/site_content?select=kind,zh,en,day,path,position,icon&order=created_at.desc,id&limit='+limit+'&offset='+rows.length,
         {headers:{apikey:publishableKey},cache:'no-store',signal:AbortSignal.timeout(6000)});
-      if(!r.ok||!active())return;
+      if(!active())return;
+      if(!r.ok)throw new Error('Content request failed');
       const page=await r.json();
-      if(!active()||!Array.isArray(page))return;
+      if(!active())return;
+      if(!Array.isArray(page))throw new Error('Invalid content');
       rows.push(...page);
       if(page.length<limit)break;
     }
@@ -668,7 +671,8 @@ async function getPublished(path,seq){
       const keep=album&&front&&(current!==0||scroller.scrollTop>0)?sources[current]:null;
       const scroll=scroller.scrollTop;
       sources=urls;albumCaptions=captions;updates=logs;publishedAt=Date.now();
-      if(!changed)return;
+      if(path==='/activity')logState='ready';
+      if(!changed&&path!=='/activity')return;
       render(true);
       if(expanded&&$('#more-changes')){
         $('#changes').classList.add('expanded');
@@ -684,12 +688,13 @@ async function getPublished(path,seq){
       scroller.scrollTop=scroll;
     }
     refresh();
-  }catch{/* Keep the bundled album and changelog when offline. */}
+  }catch{if(active()&&path==='/activity'){logState='error';render(true)}}
 }
 function render(fromContent){
   const path=location.hash.slice(1)||'/';
   if(fromContent!==true && ['/activity','/album'].includes(path)){
-    if(Date.now()-publishedAt>15000)getPublished(path,++contentRequest);
+    if(path==='/activity'){logState='loading';getPublished(path,++contentRequest);}
+    else if(Date.now()-publishedAt>15000)getPublished(path,++contentRequest);
   }
   updateTabs(path);
   $('#site-footer').hidden=path==='/';
@@ -699,7 +704,7 @@ else if(path==='/projects'){html='<section class="glass panel page"><div class="
 else if(projects.some(project=>path==='/projects/'+project.id)){
   html=projectDetails(projects.find(project=>path==='/projects/'+project.id));
 }
-else if(path==='/activity'){html='<section class="glass panel page"><div class="eyebrow">CHANGELOG</div><h2>'+tr('更新日志','Changelog')+'</h2>'+activity()+'</section>'}
+else if(path==='/activity'){html='<section class="glass panel page"><div class="eyebrow">CHANGELOG</div><h2>'+tr('更新日志','Changelog')+'</h2>'+ (logState==='loading'?'<p role="status" aria-live="polite">'+tr('正在加载最新日志…','Loading latest changelog…')+'</p>':(logState==='error'?'<p role="status">'+tr('最新日志加载失败，以下为备用日志。','Unable to load latest updates. Showing saved entries.')+' <button type="button" class="pill" id="retry-logs">'+tr('重试','Retry')+'</button></p>':'')+activity())+'</section>'}
 else if(path==='/guestbook'){
   html='<section class="glass panel page message-wall"><div class="wall-heading"><h2>'+tr('留言墙','Guestbook')+'</h2><button id="wall-write" type="button">'+tr('写留言','Write a message')+'</button></div><p>'+tr('这里显示访客的公开留言。','This wall shows public messages from visitors.')+'</p><div id="guest-stream" class="guest-stream" aria-hidden="true"></div><ol id="wall-list" class="guest-list wall-list"></ol></section>';
 }
@@ -712,7 +717,7 @@ else if(path==='/about'){
   html='<section class="glass panel page bio"><div><img class="avatar" src="assets/avatar/avatar.jpg"'+optimizedImageAttrs('assets/avatar/avatar.jpg')+' width="256" height="256" alt="'+siteName()+'"><h2>'+siteName()+'</h2>'+intro+'</div><img class="companion" src="assets/companion/companion.gif" width="480" height="480" alt="" /></section><section class="glass panel page"><h2>'+tr('个人链接','Find me online')+'</h2><div class="profile-links">'+profileLinks.map(([name,href,en],i)=>'<a class="pill" href="'+href+'" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="'+profileIconPaths[i]+'"/></svg>'+tr(name,en||name)+' '+icon('external')+'</a>').join('')+'</div></section>';
 }
 else{html='<section class="glass panel page"><h2>404</h2><a href="#/">Home</a></section>'}
-$('#view').innerHTML='<div class="view">'+html+'</div>';setupWelcome();setupAlbum();animateUpdates();document.dispatchEvent(new Event('viewrender'));if(path==='/projects'){const update=()=>{$('#results').innerHTML=projects.filter(p=>(category==='all'||p.category===category)&&[p.name,p.english,...p.tags].join(' ').toLowerCase().includes(query.toLowerCase())).map(projectCard).join('')||'<p>'+tr('暂无匹配项目','No matching projects')+'</p>';document.querySelectorAll('[data-cat]').forEach(b=>b.classList.toggle('active',b.dataset.cat===category))};$('#search').value=query;$('#search').oninput=e=>{query=e.target.value;update()};document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{category=b.dataset.cat;update()});update()}}
+$('#view').innerHTML='<div class="view">'+html+'</div>';if($('#retry-logs'))$('#retry-logs').onclick=()=>render();setupWelcome();setupAlbum();animateUpdates();document.dispatchEvent(new Event('viewrender'));if(path==='/projects'){const update=()=>{$('#results').innerHTML=projects.filter(p=>(category==='all'||p.category===category)&&[p.name,p.english,...p.tags].join(' ').toLowerCase().includes(query.toLowerCase())).map(projectCard).join('')||'<p>'+tr('暂无匹配项目','No matching projects')+'</p>';document.querySelectorAll('[data-cat]').forEach(b=>b.classList.toggle('active',b.dataset.cat===category))};$('#search').value=query;$('#search').oninput=e=>{query=e.target.value;update()};document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{category=b.dataset.cat;update()});update()}}
 let navigationId=0;
 window.addEventListener('hashchange',async()=>{
   const id=++navigationId;
