@@ -877,6 +877,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 const seek=$('#seek'),playButton=$('#play'),musicNote=$('#music-current');
 const featuredTrack='media/space-walk.ogg';
+// Keep audio requests off the initial rendering path on data-saving connections.
 let scrubbing=false,sourceVersion=0,positionSaved=0,restorePosition=0,bufferTimer=0;
 let fileName='',notice='';
 musicNote.setAttribute('role','status');
@@ -1483,7 +1484,8 @@ function startDeferredAutoplay(){
   if(autoplayReady)return;
   autoplayReady=true;
   trackReady.then(()=>{
-    if(!navigator.connection?.saveData)audio.preload='auto';
+    if(navigator.connection?.saveData)return;
+    audio.preload='auto';
     if(autoplayPending&&audio.paused)playMusic();
   });
 }
