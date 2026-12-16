@@ -71,7 +71,23 @@ button:active {transform:scale(.97)}
 @media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
 .work-nav button.active {position:relative;isolation:isolate;background:transparent}
 .work-nav button.active::before {content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:color-mix(in srgb,var(--accent) 20%,transparent);pointer-events:none}
-#editForm,#editForm label,#entries{display:grid;gap:9px;min-width:0}#editForm{margin:18px 0;padding:16px;border:1px solid var(--line);border-radius:18px;gap:14px}#editForm :is(input,textarea){font:inherit;width:100%;min-width:0;box-sizing:border-box;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}#editForm [hidden]{display:none}#entries article{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-top:1px solid var(--line);padding:12px 0}#entries span{flex:1 1 165px;overflow-wrap:anywhere;white-space:pre-wrap}#entries img{width:76px;height:55px;border-radius:10px;object-fit:cover}#editTabs [aria-pressed=true],#publish{background:#67519a;color:white}#editStatus{color:var(--muted)}</style></head><body><main><header class="top"><div class="brand"><div class="brandicon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l6 6-6 6m9 0h7"/></svg></div><div><h1>Amethyst Terminal</h1><small>私人站长控制中心</small></div></div><button id="theme" class="iconbtn" aria-label="切换主题"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg></button></header><section id="login" class="panel login"><div class="lockhalo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V6a4 4 0 0 1 8 0v4m-4 4v3"/></svg></div><small class="eyebrow">PRIVATE WORKSPACE / 01</small><h2>欢迎回来，水晶。</h2><p class="muted">解锁你的私人控制中心</p><form id="loginform" class="stack"><label class="field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 7 9 6 9-6"/></svg><input id="email" type="email" placeholder="站长邮箱" autocomplete="username" required aria-label="站长邮箱"></label><label class="field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V6a4 4 0 0 1 8 0v4m-4 4v3"/></svg><input id="password" type="password" placeholder="密码" autocomplete="current-password" required aria-label="密码"></label><button class="primary">解锁控制中心 <span>↗</span></button></form><p id="loginstatus" role="status"></p><small class="eyebrow">SECURE ACCESS · OWNER ONLY</small></section><section id="dashboard" class="workspace" hidden>
+#editForm,#editForm label,#entries{display:grid;gap:9px;min-width:0}#editForm{margin:18px 0;padding:16px;border:1px solid var(--line);border-radius:18px;gap:14px}#editForm :is(input,textarea){font:inherit;width:100%;min-width:0;box-sizing:border-box;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}#editForm [hidden]{display:none}#entries article{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-top:1px solid var(--line);padding:12px 0}#entries span{flex:1 1 165px;overflow-wrap:anywhere;white-space:pre-wrap}#entries img{width:76px;height:55px;border-radius:10px;object-fit:cover}#editTabs [aria-pressed=true],#publish{background:#67519a;color:white}#editStatus{color:var(--muted)}
+#logIcons{min-inline-size:0;border:0;padding:0;margin:0}
+#logIcons legend{padding:0;margin:0 0 9px}
+#iconChoices{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
+#editForm #iconChoices label{display:block;position:relative;cursor:pointer}
+#iconChoices span{display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--panel);transition:border-color .2s,background .2s,box-shadow .2s}
+#editForm #iconChoices input{position:absolute;inset:0;height:100%;width:100%;margin:0;opacity:0;cursor:pointer}
+#iconChoices input:checked+span{background:color-mix(in srgb,var(--accent) 16%,var(--panel));color:var(--accent);border-color:var(--accent);font-weight:650;box-shadow:0 3px 12px #8660b024}
+#iconChoices input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+#iconChoices input:hover+span{border-color:var(--accent)}
+#iconChoices svg,#entries .log-icon,#logPreview svg{flex:none;width:18px;height:18px;color:var(--accent)}
+#logPreview{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:14px;margin:12px 0 0;min-width:0}
+#logPreview span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#logPreview small{flex:none;font-size:13px}
+@media(max-width:1050px){#iconChoices{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:620px){#iconChoices{grid-template-columns:repeat(3,minmax(0,1fr))}#iconChoices span{font-size:13px;gap:4px}}
+</style></head><body><main><header class="top"><div class="brand"><div class="brandicon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l6 6-6 6m9 0h7"/></svg></div><div><h1>Amethyst Terminal</h1><small>私人站长控制中心</small></div></div><button id="theme" class="iconbtn" aria-label="切换主题"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg></button></header><section id="login" class="panel login"><div class="lockhalo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V6a4 4 0 0 1 8 0v4m-4 4v3"/></svg></div><small class="eyebrow">PRIVATE WORKSPACE / 01</small><h2>欢迎回来，水晶。</h2><p class="muted">解锁你的私人控制中心</p><form id="loginform" class="stack"><label class="field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 7 9 6 9-6"/></svg><input id="email" type="email" placeholder="站长邮箱" autocomplete="username" required aria-label="站长邮箱"></label><label class="field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V6a4 4 0 0 1 8 0v4m-4 4v3"/></svg><input id="password" type="password" placeholder="密码" autocomplete="current-password" required aria-label="密码"></label><button class="primary">解锁控制中心 <span>↗</span></button></form><p id="loginstatus" role="status"></p><small class="eyebrow">SECURE ACCESS · OWNER ONLY</small></section><section id="dashboard" class="workspace" hidden>
 <nav class="work-nav" aria-label="工作台导航"><button type="button" data-go="home"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>概览</span></button><small>内容管理</small><button type="button" data-go="messages"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11a9 8 0 0 1-12 7.6L3 21l1.7-5A9 8 0 1 1 21 11Z"/></svg><span>留言管理</span></button><button type="button" data-go="editor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7 8h10M7 12h10M7 16h5"/></svg><span>站点内容</span></button><button type="button" data-go="projects"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" d="M12 .7a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2.14c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.16-1.18 3.16-1.18.64 1.59.24 2.76.12 3.05.74.81 1.18 1.84 1.18 3.1 0 4.42-2.69 5.39-5.26 5.68.42.36.78 1.06.78 2.14v3.14c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .7Z"/></svg><span>项目管理</span></button><small>站点运行</small><button type="button" data-go="monitor"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg><span>运行监控</span></button><button type="button" data-go="analytics"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 17v-5m5 5V6m5 11V9"/></svg><span>访问统计</span></button><button type="button" data-go="database"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6a8 3 0 1 0 16 0 8 3 0 1 0-16 0v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0"/></svg><span>数据库</span></button><button type="button" data-go="reports"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2h10l4 4v16H5zM9 11l2 2 4-4M9 17h6"/></svg><span>巡检报告</span></button><button type="button" data-go="screens"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v16H3zM4 18l6-6 4 4 3-3 4 4M15 9a1 1 0 1 0 2 0 1 1 0 1 0-2 0"/></svg><span>截图记录</span></button><small>系统</small><button type="button" data-go="settings"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19.39 8.94 19.76 10.06 21.85 10.26 21.85 13.74 19.76 13.94 19.39 15.06 18.86 16.12 20.19 17.74 17.74 20.19 16.12 18.86 15.06 19.39 13.94 19.76 13.74 21.85 10.26 21.85 10.06 19.76 8.94 19.39 7.88 18.86 6.26 20.19 3.81 17.74 5.14 16.12 4.61 15.06 4.24 13.94 2.15 13.74 2.15 10.26 4.24 10.06 4.61 8.94 5.14 7.88 3.81 6.26 6.26 3.81 7.88 5.14 8.94 4.61 10.06 4.24 10.26 2.15 13.74 2.15 13.94 4.24 15.06 4.61 16.12 5.14 17.74 3.81 20.19 6.26 18.86 7.88Z"/><circle cx="12" cy="12" r="3.4"/></svg><span>系统设置</span></button></nav>
 <div class="workspace-content"><section data-page="home" class="page"><h2>概览</h2><section class="health" id="health"><header><strong id="health-title" role="status">尚未检测</strong><button id="health-refresh">重新检测</button></header><small id="health-time"></small><div class="health-grid" id="health-grid"></div><details><summary>终端日志</summary><div class="health-log" id="health-log"></div></details></section><div class="tiles"><button class="tile" data-go="monitor"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg><strong>运行监控</strong><small>在线状态 · 响应速度</small></button><button class="tile" data-go="messages"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11a9 8 0 0 1-12 7.6L3 21l1.7-5A9 8 0 1 1 21 11Z"/></svg><strong>留言管理</strong><small>查看 · 回复 · 删除评论</small></button><button class="tile" data-go="analytics"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 17v-5m5 5V6m5 11V9"/></svg><strong>访问统计</strong><small>PV · UV · 趋势</small></button><button class="tile" data-go="database"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6a8 3 0 1 0 16 0 8 3 0 1 0-16 0v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0"/></svg><strong>数据库</strong><small>连接状态 · 服务恢复</small></button><button class="tile" data-go="editor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7 8h10M7 12h10M7 16h5"/></svg><strong>站点内容</strong><small>更新日志 · 相册</small></button><button class="tile" data-go="projects"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" d="M12 .7a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2.14c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.16-1.18 3.16-1.18.64 1.59.24 2.76.12 3.05.74.81 1.18 1.84 1.18 3.1 0 4.42-2.69 5.39-5.26 5.68.42.36.78 1.06.78 2.14v3.14c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .7Z"/></svg><strong>项目管理</strong><small>提交 · 部署 · 构建</small></button><button class="tile" data-go="reports"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2h10l4 4v16H5zM9 11l2 2 4-4M9 17h6"/></svg><strong>巡检报告</strong><small>日报 · 周报 · 历史</small></button><button class="tile" data-go="screens"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v16H3zM4 18l6-6 4 4 3-3 4 4M15 9a1 1 0 1 0 2 0 1 1 0 1 0-2 0"/></svg><strong>截图记录</strong><small>桌面端 · 移动端</small></button><button class="tile" data-go="settings"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19.39 8.94 19.76 10.06 21.85 10.26 21.85 13.74 19.76 13.94 19.39 15.06 18.86 16.12 20.19 17.74 17.74 20.19 16.12 18.86 15.06 19.39 13.94 19.76 13.74 21.85 10.26 21.85 10.06 19.76 8.94 19.39 7.88 18.86 6.26 20.19 3.81 17.74 5.14 16.12 4.61 15.06 4.24 13.94 2.15 13.74 2.15 10.26 4.24 10.06 4.61 8.94 5.14 7.88 3.81 6.26 6.26 3.81 7.88 5.14 8.94 4.61 10.06 4.24 10.26 2.15 13.74 2.15 13.94 4.24 15.06 4.61 16.12 5.14 17.74 3.81 20.19 6.26 18.86 7.88Z"/><circle cx="12" cy="12" r="3.4"/></svg><strong>系统设置</strong><small>主题 · 安全 · 账号</small></button></div></section><section data-page="messages" class="page" hidden><div class="panel"><div class="toolbar"><h2 style="flex:1">留言概览</h2><button id="refresh">刷新</button></div><div class="grid"><div class="stat">全部<b id="total">—</b></div><div class="stat">公开<b id="public">—</b></div><div class="stat">悄悄话<b id="private">—</b></div></div><p id="status" role="status" class="muted"></p></div><div class="panel"><h2>留言管理</h2><div id="filter" class="filter-group" role="group" aria-label="筛选留言">
 <button type="button" data-filter="all" aria-pressed="true">全部</button><button type="button" data-filter="public" aria-pressed="false">公开</button><button type="button" data-filter="private" aria-pressed="false">悄悄话</button>
@@ -80,6 +96,7 @@ button:active {transform:scale(.97)}
 <div id="editTabs"><button type="button" data-kind="log">更新日志</button> <button type="button" data-kind="photo">相册</button></div>
 <form id="editForm">
 <strong id="editTitle">新增日志</strong>
+<fieldset id="logIcons"><legend>日志图标</legend><div id="iconChoices"></div><div id="logPreview"></div></fieldset>
 <label>发布日期<input type="date" id="editDate"></label>
 <label>照片 · 上传后公开，编辑时留空可保留原图<input type="file" id="editPhoto" accept="image/jpeg,image/png,image/webp"></label>
 <label>排序值 · 数字大的排在前面<input id="editOrder" type="number" min="-99999" max="99999"></label>
@@ -207,6 +224,75 @@ $('filter').querySelectorAll('button').forEach((button,index,buttons)=>{
 $('loginform').onsubmit=async e=>{e.preventDefault();const button=e.currentTarget.querySelector('button');button.disabled=true;$('loginstatus').textContent='正在验证…';try{const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});$('password').value='';if(error||!await authorize()){await db.auth.signOut();$('loginstatus').textContent='登录失败或没有站长权限';return}$('loginstatus').textContent='';await load()}finally{button.disabled=false}};
 let kind='log',editing=null,working=false,version=0;
 const bucket=db.storage.from('site-photos'),content=()=>db.from('site_content');
+// Only fixed, local SVG paths are rendered. Missing keys use the automatic choice.
+const logSymbols={
+ "auto": [
+  "自动",
+  "M4 20 16 8l2 2L6 22zM13 11l2 2M6 3v6M3 6h6M18 15v6m-3-3h6M18 2v3m-1.5-1.5h3"
+ ],
+ "crystal": [
+  "水晶",
+  "M2 9l5-6h10l5 6-10 12zM2 9h20M7 3l-1 6 6 12 6-12-1-6M6 9l6-6 6 6"
+ ],
+ "home": [
+  "主页",
+  "M3 10 12 3l9 7v9a2 2 0 0 1-2 2h-4v-6a3 3 0 0 0-6 0v6H5a2 2 0 0 1-2-2z"
+ ],
+ "rocket": [
+  "发布",
+  "M8 14C10 7 14 3 21 3c0 7-4 11-11 13l-2-2ZM9 11l-5-.5L2 13l5 1m6 1 .5 5 2.5-2-.2-4M6 17q-3 0-3 4 4 0 4-3M15.5 7a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z"
+ ],
+ "code": [
+  "开发",
+  "M7 6l-5 6 5 6M17 6l5 6-5 6M14 3l-4 18"
+ ],
+ "fix": [
+  "修复",
+  "M21 7a6 6 0 0 1-8.2 6.4L6 20.2A2.3 2.3 0 0 1 2.8 17l6.8-6.8A6 6 0 0 1 17 2.5L13.5 6l.6 3 3 .6L21 6Z"
+ ],
+ "palette": [
+  "美化",
+  "M12 2a10 10 0 1 0 0 20c2 0 3-1 2-3s.2-4 2.4-4H18c3 0 4-2 4-4a10 10 0 0 0-10-9ZM7 9h.3M12 6.5h.3M17 9h.3M6 14h.3"
+ ],
+ "album": [
+  "相册",
+  "M5 4h14q3 0 3 3v10q0 3-3 3H5q-3 0-3-3V7q0-3 3-3ZM2 17l5-5 4 4 4-5 7 6M9 9a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z"
+ ],
+ "music": [
+  "音乐",
+  "M9 17.5V5l11-2v12.5M9 9l11-2M9 17.5a3.5 2.7 0 1 1-7 0 3.5 2.7 0 1 1 7 0ZM20 15.5a3.5 2.7 0 1 1-7 0 3.5 2.7 0 1 1 7 0Z"
+ ],
+ "message": [
+  "留言",
+  "M21 11a9 8 0 0 1-12 7.6L3 21l1.7-5A9 8 0 1 1 21 11ZM8 11h.2M12 11h.2M16 11h.2"
+ ],
+ "game": [
+  "游戏",
+  "M8 6h8q4 0 5 5l1 5q0 6-6 0H8q-6 6-6 0l1-5q1-5 5-5ZM6 11h4m-2-2v4m7-1h.4M18 10h.4"
+ ],
+ "heart": [
+  "日常",
+  "M12 21 3.7 12.6A5.7 5.7 0 0 1 12 4.9a5.7 5.7 0 0 1 8.3 7.7Z"
+ ]
+};
+function logSymbol(key,zh=''){
+  if(!Object.hasOwn(logSymbols,key)||key==='auto'){
+    key=/留言|回复/.test(zh)?'message':/音乐|播放/.test(zh)?'music':/相册|照片/.test(zh)?'album':/修复|修正/.test(zh)?'fix':/插件|Lunar/.test(zh)?'code':/彩蛋|小水晶/.test(zh)?'crystal':'home';
+  }
+  return '<svg class="ico log-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+logSymbols[key][1]+'"/></svg>';
+}
+
+$('iconChoices').innerHTML=Object.entries(logSymbols).map(([key,[name,path]])=>
+ '<label><input type="radio" name="logIcon" value="'+key+'"><span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>'+name+'</span></label>'
+).join('');
+const selectedIcon=()=>$('editForm').elements.namedItem('logIcon').value;
+function previewLog(){
+ const text=$('editZh').value.trim();
+ $('logPreview').innerHTML='<small>预览</small>'+logSymbol(selectedIcon(),text);
+ $('logPreview').append(node('span',text||'写下这次更新的内容'));
+}
+$('iconChoices').addEventListener('change',previewLog);
+$('editZh').addEventListener('input',()=>{if(kind==='log')previewLog()});
 function beginEdit(row=null){
  editing=row;
  const photo=kind==='photo';
@@ -219,6 +305,10 @@ function beginEdit(row=null){
  $('editOrder').value=row?.position??6;
  $('editDate').value=row?.day||new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
  $('editZh').value=row?.zh||'';$('editEn').value=row?.en||'';
+ $('logIcons').hidden=photo;
+ $('logIcons').disabled=photo;
+ $('editForm').elements.namedItem('logIcon').value=Object.hasOwn(logSymbols,row?.icon)?row.icon:'auto';
+ if(!photo)previewLog();
  document.querySelectorAll('[data-kind]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.kind===kind));
 }
 async function showEntries(k,msg=''){
@@ -230,6 +320,7 @@ async function showEntries(k,msg=''){
  if(error)return;
  for(const r of data){
  const line=document.createElement('article');
+ if(k==='log')line.innerHTML=logSymbol(r.icon,r.zh);
  if(r.path){const pic=new Image();pic.alt='';pic.src=r.path.startsWith('gallery/')?'../'+r.path:bucket.getPublicUrl(r.path).data.publicUrl;line.append(pic)}
  const change=node('button','编辑'),remove=node('button','移除');
  change.onclick=()=>{if(working)return;beginEdit(r);$('editForm').scrollIntoView({block:'center'})};
@@ -247,7 +338,11 @@ async function saveEntry(remove){
  else{
  const data={kind,zh:$('editZh').value.trim(),en:$('editEn').value.trim()||null};
  if(!data.zh)throw Error('请填写正文或说明');
- if(kind==='log')data.day=$('editDate').value;
+ if(kind==='log'){
+   data.day=$('editDate').value;
+   const choice=selectedIcon();
+   data.icon=choice==='auto'?null:choice;
+ }
  else{
  data.position=Number($('editOrder').value);data.path=editing?.path;
  const file=$('editPhoto').files[0];

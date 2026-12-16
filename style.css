@@ -430,6 +430,9 @@ body::before {
 .dock-audio:not(.audio-playing) #dock-bars i:nth-child(4n+1) { height: 7px !important; }
 .dock-audio:not(.audio-playing) #dock-bars i:nth-child(7n+3) { height: 10px !important; }
 .audio-playing #dock-bars i { opacity: .8; }
+#dock-bars.meter-live i {height:37px;transform-origin:center bottom;will-change:transform}
+#dock-bars:not(.meter-live) i{transform:none!important}
+#music-current,.music-head strong{overflow-wrap:anywhere}
 .profile-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 .profile-links .pill { display: inline-flex; align-items: center; gap: 6px; }
 .profile-links .ico { width: 16px; height: 16px; }
@@ -763,7 +766,7 @@ header.masthead { background:#ffffff42!important; }
 
 #dock-bars {
   color:#755e94;
-  filter:drop-shadow(0 0 4px #ad83c894) blur(.55px);
+  filter:none;
   mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);
 }
 .orb-tip {
@@ -1631,7 +1634,7 @@ body:has(.photo-book) #orb-tip{display:none}
 #boot .crystal-console::after {
   content:"";position:absolute;bottom:0;left:0;width:100%;height:4px;transform-origin:left;
   background:linear-gradient(90deg,#e6a4d5,#a895ec 55%,#82d7ce);
-  animation:console-track 1.25s cubic-bezier(.25,.5,.45,1) both;
+  animation:console-track 2.65s cubic-bezier(.25,.5,.45,1) both;
 }
 #boot .console-skip {
   transition:translate .24s ease,box-shadow .24s ease;padding:8px 17px;font:500 13px/1.5 system-ui,sans-serif;color:#655379;

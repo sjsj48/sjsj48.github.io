@@ -629,47 +629,70 @@ for(const [label,fn] of commands){
  const b=document.createElement('button');b.textContent=label;
  b.onclick=()=>{closeMenu();rapid=0;lastTouch=-1000;fn()};actionsByName.set(label,b);
 }
-// Original pixel glyphs. Use a shared 16-unit grid across all actions.
-const fruit='M3 5H7V6H9V5H13V7H14V12H12V14H9V13H7V14H4V12H2V7H3Z';
+// Menu sprites use a shared palette and a one-pixel contour on a 16×16 grid.
+const pixelColors={k:'#594569',w:'#fffdf8',W:'#d9d9f5',v:'#b3a1fe',V:'#8060cc',l:'#ddd2ff',p:'#ff89b1',P:'#c54d89',q:'#ffd3e0',r:'#f66065',R:'#b84057',o:'#ea9550',O:'#b56b4b',y:'#ffd36a',Y:'#da8b36',u:'#fff1af',g:'#80e0c4',G:'#349f91',m:'#c1f6e5',b:'#7ac8ff',B:'#547dd4',a:'#bdefff',s:'#a4aed6',S:'#747fa7',t:'#eab278',T:'#ac7054',i:'#ffdb9c'};
 const glyphs={
- '苹果':['#ed646b',fruit,'M4 7H6V9H4Z','M7 2H9V6H7ZM9 2H13V4H9Z','#6ca760'],
- '附魔金苹果':['#f6bc43',fruit,'M4 7H6V9H4Z','M7 2H9V6H7ZM12 0H14V2H16V3H14V5H12V3H10V2H12Z','#b178ef'],
- '喂小猫':['#71bcd4','M1 7H3V5H6V3H10V5H12V7H13V5H15V11H13V9H12V11H9V13H6V11H3V9H1Z','M4 7H6V9H4ZM7 9H11V10H7Z'],
- '休息一下':['#759fd3','M1 4H3V7H13V6H15V14H13V12H3V14H1Z','M3 5H7V8H3ZM3 10H13V11H3Z'],
- 'TNT 恶作剧':['#e36565','M2 2H14V14H2ZM5 2V6M10 2V6M5 10V14M10 10V14','M2 6H14V10H2Z','M7 6H9V9H7Z','#82526e'],
- '搭高眺望':['#c59762','M1 9H6V5H10V1H15V14H1ZM1 10H15M6 6H15M6 10V14M10 6V10','M2 11H5V12H2ZM11 2H14V3H11Z'],
- '落地水':['#8aa4be','M1 5H15V9H14V12H13V15H3V12H2V9H1Z','M3 7H13V9H3ZM4 10H5V13H4Z','M7 0H9V2H10V5H6V2H7ZM3 6H13V8H3Z','#63c8f8'],
- '举牌':['#dca867','M1 3H15V12H9V15H7V12H1Z','M3 5H13V7H3ZM3 8H10V10H3Z'],
- '穿戴鞘翅':['#6fb9ae','M1 2H4V4H7V12H5V15H1V10H2V7H1ZM15 2H12V4H9V12H11V15H15V10H14V7H15Z','M3 6H6V7H3ZM10 6H13V7H10ZM2 11H5V12H2ZM11 11H14V12H11Z'],
- '钓鱼':['#c79162','M1 13H3V11H5V9H7V7H9V5H11V3H13V1H15V4H13V6H11V8H9V10H7V12H5V14H3V15H1ZM14 3V11','M4 12H5V13H4Z','M12 10H16V13H12Z','#f08079'],
- '藏宝箱':['#d89a51','M1 4H3V2H13V4H15V14H1ZM1 7H15M3 8V14M13 8V14','M3 4H12V5H3Z','M6 6H10V10H6Z','#ffdf80'],
- '提灯':['#eda749','M6 1H10V4H12V6H14V13H12V15H4V13H2V6H4V4H6ZM2 6H14M2 13H14','M7 2H9V4H7ZM5 7H11V12H5Z'],
- '暂时离开':['#a797c8','M3 1H10V3H6V6H8V9H10V11H15V13H13V15H6V13H3V10H1V5H3Z','M3 6H4V9H3Z'],
- '站起':['#76b9ad','M6 1H10V5H6ZM3 6H13V8H10V15H8V11H7V15H5V8H3Z'],
- 'links':['#8985db','M1 6H3V4H8V6H3V10H6V12H1ZM15 10H13V12H8V10H13V6H10V4H15ZM5 7H11V9H5Z'],
- 'mine':['#60bfbd','M2 2H10V4H12V6H14V13H12V9H10V7H8V5H6V4H2Z','','M1 13L9 5L11 7L3 15Z','#ba8c54'],
- 'read':['#a68ddb','M1 2H15V12H7L3 15V12H1Z','M3 5H13V6H3ZM3 8H10V9H3Z'],
- 'photo':['#78acda','M1 3H15V14H1Z','M3 5H6V8H3ZM2 12L6 8L8 10L11 7L14 12Z'],
- '摸摸头':['#e46f94','M1 4H3V2H6V3H7V4H9V3H10V2H13V4H15V9H13V11H11V13H9V15H7V13H5V11H3V9H1Z','M3 4h3v2H3z'],
- '坐下':['#b77d46','M2 1H5V8H14V11H13V15H11V11H5V15H3V11H2Z','M3 8H13V9H3Z'],
- '转身':['#60b3ae','M1 6H3V4H5V3H12V1L16 5L12 9V6H5V7H4V11H11V13H4V12H2V10H1Z'],
- '跳舞':['#9175da','M5 4H9V3H14V12H12V13H9V10H12V6H9V7H7V13H5V14H2V11H5Z'],
- '转圈跳':['#6fa3dd','M6 2H10V4H12V6H14V8H10V12H6V8H2V6H4V4H6ZM2 12H4V14H12V12H14V15H2Z'],
- '滑翔':['#78bcb5','M1 3H5V5H7V13H5V11H3V8H1ZM15 3H11V5H9V13H11V11H13V8H15Z','M2 4H4V6H2ZM12 4H14V6H12Z'],
- '坐按钮':['#ad93d5','M2 6H14V8H15V12H1V8H2Z','M3 7H13V9H3Z'],
- '跳上导航':['#7894bd','M1 2H15V5H1ZM7 7H9V9H11V11H9V15H7V11H5V9H7Z'],
- '推悬浮球':['#76c2df','M5 1H11V3H13V5H15V11H13V13H11V15H5V13H3V11H1V5H3V3H5Z','M4 4H7V7H4Z'],
- '邦友的酒':['#bc6fba','M6 1H10V6H12V8H14V14H12V15H4V14H2V8H4V6H6Z','M5 8H11V9H5ZM4 10H6V12H4Z'],
- '捡水晶':['#9874df','M7 1H9V3H11V5H13V11H11V13H9V15H7V13H5V11H3V5H5V3H7Z','M6 5H8V10H6Z'],
- '巨大水晶':['#9773d4','M6 1H9V3H11V8H13V6H15V12H13V14H3V12H1V7H4V3H6Z','M6 4H8V10H6Z'],
- '追星星':['#eba737','M7 1H9V4H11V6H15V8H13V10H11V12H13V15H10V13H6V15H3V12H5V10H3V8H1V6H5V4H7Z'],
- '三花猫':['#dd9857','M2 2H4V4H6V5H10V4H12V2H14V12H12V14H4V12H2Z','M4 8H6V10H4ZM10 8H12V10H10Z']
+ '暂时离开':'.....ll/...llv.....y/..lwv......u/.lvvl.....uyu/.lvv....uuwyyy/lwvv......uyY/lvvvV......y/lvvvvV.....Y/lvvvvvV/.VvvvvvvV....v/.vVvvvvvvvvvvV/..vVVvvvvvvVV/...vVVVVVVVV/.....vvvvv',
+ '摸摸头':'..pppp..pppp/.pqwwppppqqpp/pqwppppppppppP/pqwppppppppppP/pqpppppppppppP/pppppppppppppP/.pppppppppppP/..pppppppppP/...pppppppP/....pppppP/.....pppP/......pP',
+ '坐下':'.lll/.lvv/.lll/.lvv/.lll/.lvv/.lvv/.lllyyyyyyy/.vvvvvvvvvV/.VVVVVVVVVV/.VV......VV/.VV......VV/.VV......VV',
+ '站起':'.....iiii/.....ittt/.....tttt/.....tttt//.mmggggggggmm/.mggggggggggm/.mm.gggggg.mm/....gggggg/....GGGGGG/....vv..vv/....vV..vV/....VV..VV/....WW..WW',
+ '转身':'.........g/.........mg/...gggggggmg/..gmmmmmmmmgg/.gmggggggggggG/.mggGGGGGgggG/mgG......ggG/mgG......gG/ggG......G/ggG/.Ggg/.Gggggggg/..GGggggg/....GGGGG',
+ '跳舞':'..........lvv/......lllvvvV/..lllvvvvvvvV/..lvvvvVVV.vV/..lvVV....vvV/..lvV.....vvV/..lvV.....vvV/..lvV....pppP/..lvV...pqppP/..lvV...pppPP/.pppP....PPP/pqppP/pppPP/.PPP',
+ '转圈跳':'......bb/.....baab/....baaaab/...baabbbab/..baabbbbbab/..BBBBbbBBBB/.....abbB/.....abbB/.....bbbB/..v..BBB..v/.vv........vv/.vV........vV/..vvvvvvvvvV/....VVVVVV',
+ '滑翔':'mm..........mm/mggg......gggm/mgggg....ggggm/mGgggg..ggggGm/.GmgGgmmgGgmG/..mgGggggGgm/..GGggggggGG/....GGggGG/.....GggG/......GG',
+ '休息一下':'tt/ti.wwww/ti.wwWWaaaaaa/tiWWWWbbbbbbbB/tibbbbbbbbbbbB/tibBBBBBBBBBBB/ttiiiiiiiiiiit/tTTTTTTTTTTTTT/tt..........tt/tT..........tT',
+ '邦友的酒':'....tttt/....iitt/...wwwwww/....a..W/....a..W/...ww..WW/..wwwwwwwW/.wppllvpppW/.wqwppppppv/.wqwppppyPv/.wpppppyPPv/.wppppPPPPv/..WVVVVVVW/...WWWWWW',
+ '苹果':'.....TT..ggg/......T.ggmG/......TTggG/..rrr.TT.rrr/.rqwwrrrrqqrR/rqwwrrrrrrrrR/rqwrrrrrrrrrR/rqrrrrrrrrrrR/rrrrrrrrrrrrR/rrrrrrrrrrrrR/.rrrrrrrrrrR/.rrrrrrrrrRR/..rrrRRrrRR/...RR..RR',
+ '附魔金苹果':'.....V....p/.....VV..pwp/......V...p/..yyy.VV.yyy/.yuwwyyyyuuyV/yuywyyyyyyyyV/yuwyyyyyyyyyV/yuyyyyyyyyyyV/yyyyyyyyyyyyV/yyyyyyyyyyyYV/.yyyyyyyyyYV/.yyyyyyyyYYV/..yyyYYyyYV/...VV..VV',
+ '喂小猫':'.....bBb/....bbBb/..aabbbbb...aa/.aaabbbbbb.bbB/aaakbbbbbbbbB/aaakbbbmbbbbB/.aaaaammmBBBBB/..aammmmG...BB/....ggg/.....G',
+ '坐按钮':'......pp/.....pqqp/.....pppP/......pP//..llllllllll/.lvvvvvvvvvvv/lvvvvvvvvvvvvV/.vvvvvvvvvvvV/.VVVVVVVVVVVV',
+ '跳上导航':'llllllllllllll/lvvVVVVVVVVVvl/lppvwwvwvwvwvl/VVVVVVVVVVVVVV//......gg/.....gmmg/....gmmmmg/...gmmggmmg/..gmmggggmmg/..GGGggggGGG/.....gggG/.....gggG/.....GGGG',
+ '推悬浮球':'....aaaaaa/..aawwwbbbbB/.awwwbbbbbbbB/.awwbbbbbbbbB/awbbbbwwbbbbbB/abbbbbwwbbbbbB/abbbwwwwwwbbbB/abbbwwwwwwbbbB/abbbbbwwbbbbbB/abbbbbwwbbbbBB/.bbbbbbbbbbBB/.bbbbbbbbbBBB/..bBBBBBBBBB/....BBBBBB',
+ 'TNT 恶作剧':'qrrRrrrRrrrRrr/orrRorrRorrRor/orrRorrRorrRor/RrrRrrrRrrrRrR/wwwwwwwwwwwwwW/wkkkwkwwkwkkkW/wwkwwkkwkwwkwW/wwkwwkwkkwwkwW/wwkwwkwwkwwkwW/WWWWWWWWWWWWWW/rrrRrrrRrrrRrR/orrRorrRorrRor/rrrRrrrRrrrRrR/RRRRRRRRRRRRRR',
+ '捡水晶':'.....ll/....lwwv/...lwwvlv/..llwlvlvv/.llwlvlvvvv/llwlvvlvvvVV/lvvVvvlvvVVV/lvvVvvlvvVVV/lvvVvvlvvVVV/.vvVvvlvvVV/..vVvvlvVV/...VvvlVV/....VvVV/.....VV',
+ '追星星':'......uu/......wy/.....uwyy/.....uyyy/uuuuyyyyyyyyyY/.uuyyyyyyyyyY/..uyyyyyyyyY/...yyyyyyyY/...yyyyyyyY/...yyyyyyyy/..uyyyyYyyyY/..yyyY..YyyY/..yy......YY',
+ '搭高眺望':'........iiiiii/........ttttTt/........Tttttt/........ttttTT/....iiiiiiTTTT/....ttttTtiiii/....TtttttttTt/....ttttTTtttt/iiiiiiTTTTttTT/ttttTtiiiiTTTT/TtttttttTtiiii/ttttTTttttttTt/TTTTTTttTTtttt/TTTTTTTTTTTTTT',
+ '巨大水晶':'......l/.....lwV/....lwlvV/....lllvV...a/.a..lvlvV..awB/.aB.lvlvV.awbB/awbBlvlvVawbBB/awbBlvlvVabbBB/abbbBlvvVbbbB/.abbbBlvVbbBB/..abbBlvvbBB/..bbbBvVVBB/...BBVVVVV/....VVVVV',
+ '落地水':'......b/.....bab/....bawbB/....abbbB/.....bbb/..WWWWWWWWWW/WwaaaaaaaabbWS/WbbbbbbbbbbbWS/WSSBbbbbbbBSSS/.WwSSSSSSSSsS/.WwsssssssssS/..WssssssssS/..WWssssssSS/..SSSSSSSSSS',
+ '举牌':'iiiiiiiiiiiiii/ittttttttttttT/itkkkkkkkkkktT/ittttttttttttT/itkkkkkktttttT/ittttttttttttT/TTTTTTTTTTTTTT/......tT/......tT/......tT/......tT',
+ '穿戴鞘翅':'.....m..m/....mg..gm/...mgg..ggm/..mggG..Gggm/..gggG..Gggg/.mgGgG..GgGgm/.mgGgG..GgGgm/mgGggG..GggGgm/mgGggG..GggGgm/mgggG....Ggggm/ggggG....Ggggg/gggG......Gggg/GgG........GgG/GG..........GG',
+ '三花猫':'t............S/tt..........SS/tpt........SpS/tptttwwwwSSSpS/tttttwwwwwwSSS/tttwwwwwwwwwSS/itkkwwwwwwkkwS/wwkkwwwwwwkkww/wqqwwwppwwwqqw/WwwwwwPPwwwwwW/.WwwwwwwwwwwW/..WWWWWWWWWW',
+ '钓鱼':'..........tt/.........tiT.s/........tiT..s/.......tiT...s/......tiT....s/.....tiT.....s/....tiT......s/...tiT.......s/..tiT.......rr/.tiT.......rqq/tiTSS......wWW/tT.ss.......SS/T..ss',
+ '藏宝箱':'..iiiiiiiiii/.ittiiiiiittT/itttttttttttTT/itttttttttttTT/TTTTTwwwwTTTTT/kkkkkWssSkkkkk/ityyyWssSyyytT/ityyyWssSyyytT/ittyySSSSyyytT/ityyyyyyyyyytT/itttttttttttTT/TTTTTTTTTTTTTT',
+ '提灯':'....ssSS/....s..S/....s..S/..WWssssSS/..ssssssss/.SSSSSSSSSS/.SooyyyyooS/.SooywwyooS/.SoywwwwyoS/.SoywwwwyoS/.SooywwyooS/.SSSSSSSSSS/..ssssssss/..SSSSSSSS',
+ 'links':'........llll/.......lvvvvV/......lvV..vvV/.....lvV...vvV/.....vV.v..vvV/..lll..lvV.vV/.lvvvVlvV.vV/lvV..lvV..V/lvV.lvV..vV/lvV.....vV/.vvvvvvvV/..VVVVVV',
+ 'mine':'..mmmmm/..Ggggggm..t/....GGgggmttT/......GGggtT/......TTtggm/.....TitTgggG/....TitT..ggG/...TitT...ggG/..TitT....ggG/.TitT......gG/TitT........G/TTT/.T',
+ 'read':'llllllllllllll/lwwwwwwwwwwwvV/lwwwwwwwwwwwvV/lwwVVwVVwVVwvV/lwwVVwVVwVVwvV/lwwwwwwwwwwwvV/lvvvvvvvvvvvvV/lVVVVVVVVVVVVV/..vvvV/..vvV/..vV',
+ 'photo':'WWWWWWWWWWWWWW/waaaaaaaaaaaaW/wayyyabbbbbbbW/wayyyabbbbmbbW/waaaabbbbmmgbW/wbbbmwbbmmgggW/wbbmmggmmggggW/wbmmgggggggGGW/wmmgggggggGGGW/wggggggggGGGGW/wwwwwwwwwwwwWW/WWWWWWWWWWWWWW',
 };
-function pixel(button,key){const [color,path,shine='',detail='',accent='']=glyphs[key];
- const icon='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges"><path stroke="#614d69" stroke-width=".7" fill="'+color+'" d="'+path+'"/><path fill="#fff5df" d="'+shine+'"/><path fill="'+accent+'" d="'+detail+'"/></svg>';
- button.dataset.pixel=key;button.style.setProperty('--pixel','url("data:image/svg+xml,'+encodeURIComponent(icon)+'")');
+const pixelCache=new Map();
+function pixel(button,key){
+ if(button.dataset.pixel===key)return;
+ if(!pixelCache.has(key)){
+  const rows=glyphs[key].split('/'), pixels=Array.from({length:16},()=>Array(16).fill('.'));
+  const left=Math.floor((16-Math.max(...rows.map(row=>row.length)))/2), top=Math.floor((16-rows.length)/2);
+  rows.forEach((row,j)=>[...row].forEach((color,i)=>{
+   if(color==='.')return;
+   const x=left+i,y=top+j;
+   pixels[y][x]=color;
+   for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+    if(pixels[y+dy][x+dx]==='.')pixels[y+dy][x+dx]='k';
+   }
+  }));
+  const paths={};
+  pixels.forEach((row,y)=>row.join('').replace(/([a-zA-Z])\1*/g,(run,color,x)=>{
+   paths[color]=(paths[color]||'')+'M'+x+' '+y+'h'+run.length+'v1H'+x+'Z';
+   return run;
+  }));
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">'+
+   Object.entries(paths).map(([color,d])=>'<path fill="'+pixelColors[color]+'" d="'+d+'"/>').join('')+'</svg>';
+  pixelCache.set(key,'url("data:image/svg+xml,'+encodeURIComponent(svg)+'")');
+ }
+ button.dataset.pixel=key;
+ button.style.setProperty('--pixel',pixelCache.get(key));
 }
 for(const [label,button] of actionsByName)pixel(button,label);
+
 const groups={
  '基础动作':['摸摸头','坐下','转身','跳舞','转圈跳','滑翔','休息一下','邦友的酒'],
  '喂食':['苹果','附魔金苹果','喂小猫'],

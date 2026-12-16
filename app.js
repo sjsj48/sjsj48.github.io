@@ -105,11 +105,68 @@ let updates = [
   ['2026-10-31', '开发了两个 AstrBot 插件「聊天开关」和「帮你管住你的钱包」。', 'Developed two AstrBot plugins, Chat Switch and Wallet Guard.']
 ];
 function contentText(s){const el=document.createElement('span');el.textContent=s;return el.innerHTML}
+// Only fixed, local SVG paths are rendered. Missing keys use the automatic choice.
+const logSymbols={
+ "auto": [
+  "自动",
+  "M4 20 16 8l2 2L6 22zM13 11l2 2M6 3v6M3 6h6M18 15v6m-3-3h6M18 2v3m-1.5-1.5h3"
+ ],
+ "crystal": [
+  "水晶",
+  "M2 9l5-6h10l5 6-10 12zM2 9h20M7 3l-1 6 6 12 6-12-1-6M6 9l6-6 6 6"
+ ],
+ "home": [
+  "主页",
+  "M3 10 12 3l9 7v9a2 2 0 0 1-2 2h-4v-6a3 3 0 0 0-6 0v6H5a2 2 0 0 1-2-2z"
+ ],
+ "rocket": [
+  "发布",
+  "M8 14C10 7 14 3 21 3c0 7-4 11-11 13l-2-2ZM9 11l-5-.5L2 13l5 1m6 1 .5 5 2.5-2-.2-4M6 17q-3 0-3 4 4 0 4-3M15.5 7a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z"
+ ],
+ "code": [
+  "开发",
+  "M7 6l-5 6 5 6M17 6l5 6-5 6M14 3l-4 18"
+ ],
+ "fix": [
+  "修复",
+  "M21 7a6 6 0 0 1-8.2 6.4L6 20.2A2.3 2.3 0 0 1 2.8 17l6.8-6.8A6 6 0 0 1 17 2.5L13.5 6l.6 3 3 .6L21 6Z"
+ ],
+ "palette": [
+  "美化",
+  "M12 2a10 10 0 1 0 0 20c2 0 3-1 2-3s.2-4 2.4-4H18c3 0 4-2 4-4a10 10 0 0 0-10-9ZM7 9h.3M12 6.5h.3M17 9h.3M6 14h.3"
+ ],
+ "album": [
+  "相册",
+  "M5 4h14q3 0 3 3v10q0 3-3 3H5q-3 0-3-3V7q0-3 3-3ZM2 17l5-5 4 4 4-5 7 6M9 9a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z"
+ ],
+ "music": [
+  "音乐",
+  "M9 17.5V5l11-2v12.5M9 9l11-2M9 17.5a3.5 2.7 0 1 1-7 0 3.5 2.7 0 1 1 7 0ZM20 15.5a3.5 2.7 0 1 1-7 0 3.5 2.7 0 1 1 7 0Z"
+ ],
+ "message": [
+  "留言",
+  "M21 11a9 8 0 0 1-12 7.6L3 21l1.7-5A9 8 0 1 1 21 11ZM8 11h.2M12 11h.2M16 11h.2"
+ ],
+ "game": [
+  "游戏",
+  "M8 6h8q4 0 5 5l1 5q0 6-6 0H8q-6 6-6 0l1-5q1-5 5-5ZM6 11h4m-2-2v4m7-1h.4M18 10h.4"
+ ],
+ "heart": [
+  "日常",
+  "M12 21 3.7 12.6A5.7 5.7 0 0 1 12 4.9a5.7 5.7 0 0 1 8.3 7.7Z"
+ ]
+};
+function logSymbol(key,zh=''){
+  if(!Object.hasOwn(logSymbols,key)||key==='auto'){
+    key=/留言|回复/.test(zh)?'message':/音乐|播放/.test(zh)?'music':/相册|照片/.test(zh)?'album':/修复|修正/.test(zh)?'fix':/插件|Lunar/.test(zh)?'code':/彩蛋|小水晶/.test(zh)?'crystal':'home';
+  }
+  return '<svg class="ico log-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+logSymbols[key][1]+'"/></svg>';
+}
 function activity() {
  if(!updates.length)return '<p>'+tr('暂无更新','No updates yet')+'</p>';
   return '<ol id="changes" class="timeline updates">' + [...updates]
     .sort(([first], [second]) => second.localeCompare(first))
-    .map(([date, zh, en]) => `<li><time datetime="${date}">${date.slice(5).replace('-', '.')}</time><p>${icon(/留言/.test(zh)?'about':/插件|Lunar/.test(zh)?'code':'home')}${contentText(tr(zh, en))}</p></li>`)
+    .map(([date, zh, en, symbol]) => `<li><time datetime="${date}">${date.slice(5).replace('-', '.')}</time><p>${logSymbol(symbol,zh)}${contentText(tr(zh, en))}</p></li>`)
     .join('') + '</ol><button class="pill" id="more-changes" aria-expanded="false" aria-controls="changes">'+tr('查看更多动态','View more updates')+'</button>';
 }
 function animateUpdates() {
@@ -587,7 +644,7 @@ async function getPublished(path,seq){
     const active=()=>seq===contentRequest&&location.hash.slice(1)===path;
     const rows=[],limit=250;
     for(;;){
-      const r=await fetch(origin+'/rest/v1/site_content?select=kind,zh,en,day,path,position&order=created_at.desc,id&limit='+limit+'&offset='+rows.length,
+      const r=await fetch(origin+'/rest/v1/site_content?select=kind,zh,en,day,path,position,icon&order=created_at.desc,id&limit='+limit+'&offset='+rows.length,
         {headers:{apikey:publishableKey},cache:'no-store',signal:AbortSignal.timeout(6000)});
       if(!r.ok||!active())return;
       const page=await r.json();
@@ -596,7 +653,7 @@ async function getPublished(path,seq){
       if(page.length<limit)break;
     }
     const photos=rows.filter(r=>r?.kind==='photo'&&typeof r.path==='string'&&/^(gallery\/photo-[1-5]\.jpg|[a-f0-9-]{36}\.webp)$/.test(r.path)).sort((a,b)=>b.position-a.position);
-    const logs=rows.filter(r=>r?.kind==='log'&&/^\d{4}-\d\d-\d\d$/.test(r.day)&&typeof r.zh==='string').map(r=>[r.day,r.zh,r.en||r.zh]);
+    const logs=rows.filter(r=>r?.kind==='log'&&/^\d{4}-\d\d-\d\d$/.test(r.day)&&typeof r.zh==='string').map(r=>[r.day,r.zh,r.en||r.zh,r.icon]);
     const urls=photos.map(r=>r.path.startsWith('gallery/')?r.path:origin+'/storage/v1/object/public/site-photos/'+r.path);
     const captions=photos.map(r=>tr(r.zh,r.en||r.zh)||'');
     function refresh(){
@@ -698,7 +755,7 @@ document.addEventListener('pointermove',event=>{
   card.style.setProperty('--x',event.clientX-rect.left+'px');
   card.style.setProperty('--y',event.clientY-rect.top+'px');
 });
-$('#pick').innerHTML=icon('music');$('#play').innerHTML=icon('play');const audio=$('#audio');$('#pick').onclick=()=>$('#file').click();$('#file').onchange=e=>{let f=e.target.files[0];if(!f)return;audio.pause();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);audio.src=url;$('#track').textContent=f.name;audio.play().catch(()=>{})};$('#play').onclick=()=>{clearAutoplayFallback();if(ctx?.state==='suspended')ctx.resume().catch(()=>{});if(!audio.getAttribute('src')){$('#file').click();return}audio.paused?audio.play().catch(()=>{}):audio.pause()};audio.onplay=()=>$('#play').innerHTML=icon('pause');audio.onpause=()=>$('#play').innerHTML=icon('play');audio.ontimeupdate=()=>{if(Number.isFinite(audio.duration)&&audio.duration>0)$('#seek').value=100*audio.currentTime/audio.duration};$('#seek').oninput=e=>{if(Number.isFinite(audio.duration))audio.currentTime=audio.duration*e.target.value/100};audio.onerror=()=>{$('#track').textContent=tr('无法播放此音频','Unable to play this audio')};
+$('#pick').innerHTML=icon('music');$('#play').innerHTML=icon('play');const audio=$('#audio');$('#pick').onclick=()=>$('#file').click();
 // One short terminal intro per tab. Keep rendering the site behind it.
 (() => {
   const boot = $('#boot');
@@ -731,7 +788,7 @@ $('#pick').innerHTML=icon('music');$('#play').innerHTML=icon('play');const audio
     tag.textContent = prefix;
     line.append(tag, document.createTextNode(text));
     log.append(line);
-  }, [0, 400, 875][i]));
+  }, [0, 620, 1440][i]));
   function finish() {
     timers.forEach(clearTimeout);
     document.removeEventListener('keydown', onKey, true);
@@ -745,7 +802,7 @@ $('#pick').innerHTML=icon('music');$('#play').innerHTML=icon('play');const audio
   }
   document.addEventListener('keydown', onKey, true);
   boot.addEventListener('click', finish);
-  timers.push(setTimeout(finish, 1500));
+  timers.push(setTimeout(finish, 3000));
   try { sessionStorage.setItem('sjsj-boot', '1'); } catch {}
 })();
 
@@ -760,11 +817,6 @@ $('.player').append(expanded);
 $('#music-import').onclick=()=>$('#file').click();
 const vol=$('#music-volume'), loop=$('#music-loop');audio.volume=Number(localStorage.getItem('sjsj-volume')??'.5');vol.value=audio.volume;audio.loop=localStorage.getItem('sjsj-loop-preference')!=='false';loop.checked=audio.loop;
 vol.oninput=()=>{audio.volume=Number(vol.value);localStorage.setItem('sjsj-volume',vol.value)};loop.onchange=()=>{audio.loop=loop.checked;localStorage.setItem('sjsj-loop-preference',String(loop.checked))};
-let ctx,analyser,bins;const bars=$('#dock-bars');for(let i=0;i<64;i++)bars.append(document.createElement('i'));
-
-audio.addEventListener('play',()=>{try{if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();analyser=ctx.createAnalyser();analyser.fftSize=256;bins=new Uint8Array(analyser.frequencyBinCount);ctx.createMediaElementSource(audio).connect(analyser);analyser.connect(ctx.destination)}ctx.resume().catch(()=>{})}catch(e){}});
-
-$('#file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const known=/space.walk/i.test(f.name)&&/pikasonic/i.test(f.name);$('#music-current').textContent=f.name;document.querySelector('.music-head strong').textContent=known?'Space Walk (PIKASONIC Remix)':f.name;document.querySelector('.music-head small').textContent=known?'HOYO-MiX · PIKASONIC':'Local audio';expanded.querySelector('details').hidden=!known;if(known)$('#track').textContent='Space Walk · PIKASONIC';});
 
 const island=$('.player');
 island.classList.add('island','expanded');
@@ -775,39 +827,218 @@ $('.track').hidden=true;
 $('.music-controls').prepend($('#play'));
 const timeRow=document.createElement('div');timeRow.className='music-times';timeRow.innerHTML='<span>0:00</span><span>0:00</span>';$('#seek').after(timeRow);
 function stamp(v){return Number.isFinite(v)?Math.floor(v/60)+':'+String(Math.floor(v%60)).padStart(2,'0'):'0:00'}
-function updateMusicTimes(){timeRow.firstChild.textContent=stamp(audio.currentTime);timeRow.lastChild.textContent=stamp(audio.duration)}
-audio.addEventListener('timeupdate',updateMusicTimes);
-audio.addEventListener('loadedmetadata',updateMusicTimes);
-let islandFrameId=0;
-function scheduleIslandFrame(){if(!islandFrameId)islandFrameId=requestAnimationFrame(islandFrame)}
-function islandFrame(){islandFrameId=0;if(analyser&&!audio.paused){analyser.getByteFrequencyData(bins);Array.from(bars.children).forEach((b,i)=>b.style.height=(3+bins[Math.floor(i*1.65)]/255*34)+'px')}else{Array.from(bars.children).forEach(b=>b.style.height='3px')}if(!audio.paused)scheduleIslandFrame()}
-audio.addEventListener('play',()=>{island.classList.add('playing');scheduleIslandFrame()});audio.addEventListener('pause',()=>{island.classList.remove('playing');scheduleIslandFrame()});
-$('#track').textContent='Space Walk · PIKASONIC';const featuredTrack='media/space-walk.ogg';
-const featuredName='Space Walk · PIKASONIC';
-function showFeaturedTrack(){
-  $('#track').textContent=featuredName;
-  $('.music-head strong').textContent='Space Walk (PIKASONIC Remix)';
-  $('.music-head small').textContent='HOYO-MiX · PIKASONIC';
-  expanded.querySelector('details').hidden=false;
-  $('#music-current').textContent=tr('内置曲目','Featured track');
+// Keep the spectrum compositor-only. Avoid forcing grid layout for every sample.
+const spectrum=$('#dock-bars'),quietSpectrum=matchMedia('(prefers-reduced-motion: reduce)');
+const columns=Array.from({length:64},()=>spectrum.appendChild(document.createElement('i')));
+const heights=new Uint8Array(columns.length);
+let ctx,analyser,bins,frameId=0,lastDraw=0,playingNow=false;
+function enableSpectrum(){
+  if(quietSpectrum.matches)return;
+  try{
+    if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'playback'});
+    if(ctx.state!=='running'){
+      ctx.resume().then(()=>{if(ctx.state==='running')enableSpectrum()}).catch(()=>{});
+      return;
+    }
+    if(!analyser){
+      const meter=ctx.createAnalyser();
+      meter.fftSize=256;
+      const source=ctx.createMediaElementSource(audio);
+      source.connect(ctx.destination);
+      source.connect(meter);
+      bins=new Uint8Array(meter.frequencyBinCount);
+      analyser=meter;
+    }
+    syncSpectrum();
+  }catch{/* Native audio remains available without a spectrum. */}
 }
-showFeaturedTrack();
-$('#music-default').onclick=()=>{
-  if(!url)return;
-  audio.pause();
-  URL.revokeObjectURL(url);
-  url=undefined;
-  localStorage.setItem('sjsj-featured-audio','true');
-  audio.src=featuredTrack;
-  $('#seek').value=0;
-  showFeaturedTrack();
+function drawSpectrum(now){
+  frameId=requestAnimationFrame(drawSpectrum);
+  if(now-lastDraw<32)return;
+  lastDraw=now;
+  analyser.getByteFrequencyData(bins);
+  for(let i=0;i<columns.length;i++){
+    const height=3+Math.round(bins[Math.floor(i*1.65)]*34/255);
+    if(heights[i]===height)continue;
+    heights[i]=height;
+    columns[i].style.transform='scaleY('+(height/37)+')';
+  }
+}
+function syncSpectrum(){
+  const moving=!!analyser&&playingNow&&!document.hidden&&!quietSpectrum.matches;
+  spectrum.classList.toggle('meter-live',moving);
+  if(moving&&!frameId)frameId=requestAnimationFrame(drawSpectrum);
+  if(!moving&&frameId){cancelAnimationFrame(frameId);frameId=0}
+}
+quietSpectrum.addEventListener('change',()=>quietSpectrum.matches?syncSpectrum():playingNow&&enableSpectrum());
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&playingNow)enableSpectrum();
+  syncSpectrum();
+});
+const seek=$('#seek'),playButton=$('#play'),musicNote=$('#music-current');
+const featuredTrack='media/space-walk.ogg';
+let scrubbing=false,sourceVersion=0,positionSaved=0,restorePosition=0,bufferTimer=0;
+let fileName='',notice='';
+musicNote.setAttribute('role','status');
+function showTrack(){
+  const featured=!url||(/space.walk/i.test(fileName)&&/pikasonic/i.test(fileName));
+  $('#track').textContent=featured?'Space Walk · PIKASONIC':fileName;
+  $('.music-head strong').textContent=featured?'Space Walk (PIKASONIC Remix)':fileName;
+  $('.music-head small').textContent=featured?'HOYO-MiX · PIKASONIC':tr('本地音乐','Local audio');
+  expanded.querySelector('details').hidden=!featured;
+  musicNote.textContent=notice||fileName||tr('内置曲目','Featured track');
+}
+function musicStatus(value){
+  if(notice===value)return;
+  notice=value;
+  musicNote.textContent=value||fileName||tr('内置曲目','Featured track');
+}
+function updateMusicTimes(){
+  const duration=audio.duration,valid=Number.isFinite(duration)&&duration>0;
+  const current=valid&&scrubbing?duration*seek.valueAsNumber/100:audio.currentTime;
+  const t=stamp(current),end=stamp(duration);
+  if(timeRow.firstChild.textContent!==t)timeRow.firstChild.textContent=t;
+  if(timeRow.lastChild.textContent!==end)timeRow.lastChild.textContent=end;
+  if(!scrubbing&&valid)seek.value=100*current/duration;
+}
+function savePosition(force=false){
+  if(!url||audio.currentSrc!==url||!Number.isFinite(audio.currentTime)||audio.readyState<1)return;
+  if(!force&&performance.now()-positionSaved<5000)return;
+  try{localStorage.setItem('sjsj-position',String(audio.currentTime))}catch{}
+  positionSaved=performance.now();
+}
+audio.addEventListener('timeupdate',()=>{updateMusicTimes();savePosition()});
+window.addEventListener('pagehide',()=>savePosition(true));
+audio.addEventListener('loadedmetadata',()=>{
+  if(restorePosition>0&&restorePosition<audio.duration&&url)audio.currentTime=restorePosition;
+  restorePosition=0;
+  updateMusicTimes();
+});
+seek.oninput=()=>{scrubbing=true;updateMusicTimes()};
+seek.onchange=()=>{
+  scrubbing=false;
+  if(Number.isFinite(audio.duration)&&audio.duration>0)audio.currentTime=audio.duration*seek.valueAsNumber/100;
+  updateMusicTimes();
 };
-const originalApply=apply;apply=function(){originalApply();if(!url)showFeaturedTrack()};
-/* Persist local audio in IndexedDB; never upload it. */
-const musicDB=new Promise((resolve,reject)=>{const req=indexedDB.open('sjsj-music',1);req.onupgradeneeded=()=>req.result.createObjectStore('tracks');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
-musicDB.then(db=>{const req=db.transaction('tracks').objectStore('tracks').get('last');req.onsuccess=()=>{const f=req.result;if(!f||url||localStorage.getItem('sjsj-featured-audio')==='true')return;url=URL.createObjectURL(f);const wasPlaying=!audio.paused;audio.src=url;if((autoplayPending&&autoplayReady)||wasPlaying)audio.play().catch(()=>{});const known=/space.walk/i.test(f.name)&&/pikasonic/i.test(f.name);$('#track').textContent=known?'Space Walk · PIKASONIC':f.name;$('.music-head strong').textContent=known?'Space Walk (PIKASONIC Remix)':f.name;$('.music-head small').textContent=known?'HOYO-MiX · PIKASONIC':'Local audio';$('.island-expanded details').hidden=!known;$('#music-current').textContent=f.name;audio.addEventListener('loadedmetadata',()=>{const p=Number(localStorage.getItem('sjsj-position')||0);if(p<audio.duration)audio.currentTime=p},{once:true})}}).catch(()=>{});
-$('#file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;localStorage.removeItem('sjsj-position');localStorage.removeItem('sjsj-featured-audio');musicDB.then(db=>db.transaction('tracks','readwrite').objectStore('tracks').put(f,'last')).catch(()=>{});e.target.value=''});
-audio.addEventListener('timeupdate',()=>{if(url&&Number.isFinite(audio.currentTime))localStorage.setItem('sjsj-position',String(audio.currentTime))});
+seek.onpointercancel=seek.onblur=()=>{scrubbing=false;updateMusicTimes()};
+function playbackState(active){
+  playingNow=active;
+  island.classList.toggle('playing',active);
+  syncSpectrum();
+}
+function musicError(){
+  clearTimeout(bufferTimer);
+  playbackState(false);
+  musicStatus(tr('音乐加载失败，点播放重试','Audio unavailable. Press play to retry.'));
+  playButton.innerHTML=icon('play');
+}
+audio.addEventListener('error',musicError);
+audio.addEventListener('play',()=>{playButton.innerHTML=icon('pause')});
+audio.addEventListener('playing',()=>{
+  clearTimeout(bufferTimer);
+  musicStatus('');
+  playbackState(true);
+  enableSpectrum();
+});
+function buffering(){
+  if(audio.paused||audio.readyState>=3)return;
+  playbackState(false);
+  clearTimeout(bufferTimer);
+  bufferTimer=setTimeout(()=>{
+    if(!audio.paused&&audio.readyState<3)musicStatus(tr('正在缓冲…','Buffering…'));
+  },380);
+}
+for(const event of ['waiting','stalled'])audio.addEventListener(event,buffering);
+for(const event of ['pause','ended','emptied'])audio.addEventListener(event,()=>{
+  if(!audio.paused&&!audio.ended)return;
+  clearTimeout(bufferTimer);
+  if(!audio.error)musicStatus('');
+  playbackState(false);
+  playButton.innerHTML=icon('play');
+  savePosition(true);
+});
+function playMusic(gesture=false){
+  if(gesture){
+    enableSpectrum();
+    if(audio.error)audio.load();
+  }
+  const token=sourceVersion;
+  audio.play().catch(error=>{
+    if(token!==sourceVersion||error.name==='AbortError')return;
+    if(error.name==='NotAllowedError'){
+      if(gesture)musicStatus(tr('请再次点播放','Tap play again'));
+    }else musicError();
+  });
+}
+playButton.onclick=()=>{
+  clearAutoplayFallback();
+  if(!audio.paused&&!audio.error){audio.pause();return}
+  if(!selectedSource)selectSource(null);
+  playMusic(true);
+};
+const originalApply=apply;apply=function(){originalApply();showTrack()};
+showTrack();
+
+// Choose one source before requesting audio so a late IndexedDB read cannot
+// interrupt playback. Imported files remain on this device.
+let library,selectedSource=false;
+function openLibrary(){
+  return library??=new Promise((resolve,reject)=>{
+    const request=indexedDB.open('sjsj-music',1);
+    request.onupgradeneeded=()=>request.result.createObjectStore('tracks');
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=request.onblocked=()=>reject(request.error);
+  });
+}
+function selectSource(file,resume=0){
+  sourceVersion++;
+  selectedSource=true;
+  audio.pause();
+  const previous=url;
+  url=file?URL.createObjectURL(file):undefined;
+  fileName=file?.name||'';
+  notice='';
+  restorePosition=resume;
+  scrubbing=false;
+  seek.value=0;
+  positionSaved=performance.now();
+  audio.src=url||featuredTrack;
+  if(previous)URL.revokeObjectURL(previous);
+  showTrack();
+}
+$('#file').onchange=event=>{
+  const file=event.target.files[0];
+  if(!file)return;
+  clearAutoplayFallback();
+  selectSource(file);
+  event.target.value='';
+  localStorage.removeItem('sjsj-position');
+  localStorage.removeItem('sjsj-featured-audio');
+  playMusic(true);
+  openLibrary().then(db=>db.transaction('tracks','readwrite').objectStore('tracks').put(file,'last')).catch(()=>{});
+};
+$('#music-default').onclick=()=>{
+  clearAutoplayFallback();
+  if(selectedSource&&!url)return;
+  const resume=!audio.paused;
+  localStorage.setItem('sjsj-featured-audio','true');
+  selectSource(null);
+  if(resume)playMusic(true);
+};
+async function restoreTrack(){
+  if(localStorage.getItem('sjsj-featured-audio')==='true')return null;
+  try{
+    const db=await openLibrary();
+    return await new Promise((resolve,reject)=>{
+      const req=db.transaction('tracks').objectStore('tracks').get('last');
+      req.onsuccess=()=>resolve(req.result instanceof Blob?req.result:null);
+      req.onerror=()=>reject(req.error);
+    });
+  }catch{return null}
+}
+const trackReady=Promise.race([restoreTrack(),new Promise(resolve=>setTimeout(()=>resolve(null),1600))]).then(file=>{
+  if(!selectedSource)selectSource(file,Number(localStorage.getItem('sjsj-position')||0));
+});
 
 /* Floating tools */
 const tools = $('#quick-tools');
@@ -1211,7 +1442,7 @@ $('#view').addEventListener('pointerout', event => {
 const dockAudio=$('#dock-audio');
 const dockToggle=$('#dock-audio-toggle');
 function updateDockAudio(){
-  const playing=!audio.paused;
+  const playing=!audio.paused&&!audio.error;
   dockAudio.classList.toggle('audio-playing',playing);
   const label=playing?tr('暂停音乐','Pause music'):tr('播放音乐','Play music');
   dockToggle.setAttribute('aria-label',label);
@@ -1220,6 +1451,7 @@ function updateDockAudio(){
 audio.addEventListener('play',updateDockAudio);
 audio.addEventListener('pause',updateDockAudio);
 audio.addEventListener('ended',updateDockAudio);
+audio.addEventListener('error',updateDockAudio);
 dockToggle.onclick=()=>$('#play').click();
 const applyDockLanguage=apply;
 apply=function(){
@@ -1236,10 +1468,11 @@ function clearAutoplayFallback(){
 function resumeFromInteraction(event){
   if(!event.isTrusted)return;
   if(event.type==='keydown'&&!['Enter',' ','Tab'].includes(event.key))return;
-  if(event.target instanceof Element&&event.target.closest('#dock-audio-toggle,#play,#music-import,#file'))return;
+  if(event.target instanceof Element&&event.target.closest('#dock-audio-toggle,#play,#music-import,#music-default,#file'))return;
   clearAutoplayFallback();
-  if(ctx?.state==='suspended')ctx.resume().catch(()=>{});
-  if(audio.paused)audio.play().catch(()=>{});
+  enableSpectrum();
+  if(selectedSource){if(audio.paused)playMusic(true)}
+  else trackReady.then(()=>{if(audio.paused)playMusic(true)});
 }
 document.addEventListener('click',resumeFromInteraction,true);
 document.addEventListener('keydown',resumeFromInteraction,true);
@@ -1249,7 +1482,10 @@ updateDockAudio();
 function startDeferredAutoplay(){
   if(autoplayReady)return;
   autoplayReady=true;
-  if(autoplayPending&&audio.paused)audio.play().catch(()=>{});
+  trackReady.then(()=>{
+    if(!navigator.connection?.saveData)audio.preload='auto';
+    if(autoplayPending&&audio.paused)playMusic();
+  });
 }
 const firstPortrait=$('.portrait-frame img');
 const scheduleAutoplay=()=>requestAnimationFrame(()=>requestAnimationFrame(startDeferredAutoplay));
@@ -1463,7 +1699,7 @@ document.addEventListener('pointermove',event=>{
   if(masthead.contains(event.target)) masthead.style.setProperty('--shine',event.clientX-masthead.getBoundingClientRect().left+'px');
 },{passive:true});
 function syncRecord(){
-  document.body.classList.toggle('record-playing',!audio.paused && !audio.ended);
+  document.body.classList.toggle('record-playing',playingNow);
 }
-for(const event of ['playing','pause','ended','emptied']) audio.addEventListener(event,syncRecord);
+for(const event of ['playing','pause','ended','emptied','waiting','stalled','error']) audio.addEventListener(event,syncRecord);
 syncRecord();
