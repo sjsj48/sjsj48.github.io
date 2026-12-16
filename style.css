@@ -1720,3 +1720,5 @@ dialog.album-lightbox::backdrop{background:#241b3e70;backdrop-filter:blur(15px);
 
 
 .photo-card,.bio{position:relative}.image-load-status{position:absolute!important;z-index:5;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%);width:max-content;max-width:85%;padding:8px 14px!important;border-radius:20px;background:rgba(150,150,170,.16);backdrop-filter:blur(12px);font-size:12px;pointer-events:none;text-align:center}.image-load-status[hidden]{display:none!important}.image-load-status.image-retry{pointer-events:auto;cursor:pointer}.image-pending{opacity:0!important}
+
+.bio .companion-media{position:relative;width:min(100%,420px);justify-self:center;min-width:0}.bio .companion-media .companion{display:block;width:100%;height:auto}.bio .companion-media .image-load-status{max-width:90%;white-space:normal}@media(max-width:850px){.bio .companion-media{width:min(75%,230px)}}
