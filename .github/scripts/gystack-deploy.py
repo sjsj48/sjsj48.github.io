@@ -21,6 +21,7 @@ def call(d):
         except (urllib.error.URLError,TimeoutError):
             if attempt==3: raise
         time.sleep(2**attempt)
+if call({"op":"version"}).get("version") != 2: raise RuntimeError("Receiver v2 required")
 roots={"index.html","style.css","sw.js"}
 dirs={"assets","scripts","media","gallery","admin","downloads"}
 paths=[]
@@ -42,3 +43,7 @@ for p,b,s in changed:
 for p,b,s in paths:
     if call({"op":"hash","path":p}).get("sha")!=s: raise RuntimeError("Final verification failed "+p)
 print("All",len(paths),"files verified",flush=True)
+
+manifest=call({"op":"manifest","files":{p:s for p,b,s in paths}})
+if manifest.get("managed")!=len(paths): raise RuntimeError("Manifest verification failed")
+print("Managed files:",manifest["managed"],"Removed:",manifest.get("removed"),flush=True)
