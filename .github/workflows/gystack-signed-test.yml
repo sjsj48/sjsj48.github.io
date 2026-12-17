@@ -1,0 +1,34 @@
+name: Gystack signed upload test
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Verify signed request
+        env:
+          SYNC_KEY: ${{ secrets.GYSTACK_SYNC_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os,time,hmac,hashlib,urllib.request,urllib.error,json
+          key=os.environ['SYNC_KEY'].strip().encode()
+          assert len(key)>=32
+          body=b'sjsj-sync-test-v1'
+          t=str(int(time.time()))
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs): return None
+          opener=urllib.request.build_opener(NoRedirect)
+          def req(sig):
+              return opener.open(urllib.request.Request('https://sjsjsj.top/sjsj-sync-test.php',data=body,headers={'X-Sync-Time':t,'X-Sync-Signature':sig,'Content-Type':'application/octet-stream'}),timeout=25)
+          try:
+              with req('0'*64): pass
+          except urllib.error.HTTPError as e:
+              assert e.code==403
+          else:
+              raise RuntimeError('Invalid signature accepted')
+          with req(hmac.new(key,t.encode()+b'\n'+body,hashlib.sha256).hexdigest()) as r:
+              assert json.load(r).get('ok') is True
+          print('Signed write passed')
+          PY
