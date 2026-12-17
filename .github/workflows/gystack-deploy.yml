@@ -1,0 +1,20 @@
+name: Gystack website deployment
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: gystack-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Incremental HTTPS deployment
+        env:
+          SYNC_KEY: ${{ secrets.GYSTACK_SYNC_KEY }}
+        run: python3 .github/scripts/gystack-deploy.py
