@@ -1,6 +1,20 @@
 name: Gystack website deployment
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'style.css'
+      - 'sw.js'
+      - 'assets/**'
+      - 'scripts/**'
+      - 'media/**'
+      - 'gallery/**'
+      - 'admin/**'
+      - 'downloads/**'
+      - '.github/scripts/gystack-deploy.py'
+      - '.github/workflows/gystack-deploy.yml'
 permissions:
   contents: read
 concurrency:
