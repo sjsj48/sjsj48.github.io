@@ -1,0 +1,21 @@
+name: Gystack HTTPS probe
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Verify HTTPS and PHP write probe
+        run: |
+          python3 - <<'PY'
+          import urllib.request, json
+          url = 'https://sjsjsj.top/sjsj-probe-7d4c.php'
+          with urllib.request.urlopen(url, timeout=25) as response:
+              assert response.geturl() == url, 'Unexpected redirect'
+              data = json.load(response)
+          assert data.get('probe') == 'sjsj-7d4c' and data.get('write') is True, 'Probe failed'
+          print('HTTPS certificate verified; PHP write probe passed.')
+          PY
