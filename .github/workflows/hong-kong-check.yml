@@ -1,0 +1,29 @@
+name: Hong Kong connection check
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check encrypted protocols without credentials
+        run: |
+          python3 - <<'PY'
+          import socket, ssl
+          host = 'ftp.852277.top'
+          for port in (22, 990):
+              try:
+                  with socket.create_connection((host, port), timeout=8) as s:
+                      s.settimeout(8)
+                      if port == 22:
+                          banner = s.recv(256)
+                          print('SSH banner:', repr(banner))
+                          print('SFTP availability requires further verification')
+                      else:
+                          with ssl.create_default_context().wrap_socket(s, server_hostname=host) as tls:
+                              print('Implicit FTPS verified TLS:', tls.version(), repr(tls.recv(256)))
+              except Exception as e:
+                  print(f'Port {port}: {type(e).__name__}: {e}')
+          PY
