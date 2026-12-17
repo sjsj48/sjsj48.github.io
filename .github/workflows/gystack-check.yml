@@ -1,0 +1,36 @@
+name: Gystack encrypted connection check
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Probe encrypted protocols without credentials
+        run: |
+          python3 - <<'PY'
+          import socket, ssl, ftplib
+          host = '103.113.93.104'
+          ctx = ssl.create_default_context()
+          try:
+              with ftplib.FTP_TLS(context=ctx, timeout=10) as ftp:
+                  ftp.connect(host, 21)
+                  ftp.auth()
+                  print('21: verified explicit FTPS TLS handshake')
+          except Exception as e:
+              print('21:', type(e).__name__, str(e))
+          for port in (990, 22):
+              try:
+                  with socket.create_connection((host,port), timeout=10) as s:
+                      s.settimeout(10)
+                      if port == 990:
+                          with ctx.wrap_socket(s, server_hostname=host) as tls:
+                              print('990: verified implicit TLS', tls.version(), repr(tls.recv(256)))
+                      else:
+                          print('22: SSH candidate banner', repr(s.recv(256)))
+                          print('SFTP subsystem not verified')
+              except Exception as e:
+                  print(port, type(e).__name__, str(e))
+          PY
