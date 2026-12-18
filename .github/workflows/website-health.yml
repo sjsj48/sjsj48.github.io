@@ -1,6 +1,9 @@
 name: Website health monitor
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/website-health.yml']
   schedule:
     - cron: '17 * * * *'
     - cron: '30 11 * * *'
@@ -18,43 +21,102 @@ jobs:
         run: |
           npm install --no-save playwright@1.56.1
           npx playwright install --with-deps chromium
-      - name: Check both sites
+      - name: Check four sites
         env:
-          FULL_CHECK: ${{ github.event.schedule == '30 11 * * *' || github.event_name == 'workflow_dispatch' }}
+          FULL_CHECK: ${{ github.event.schedule == '30 11 * * *' || github.event_name == 'workflow_dispatch' || github.event_name == 'push' }}
         run: |
           mkdir -p monitor
           cat > monitor.cjs <<'JS'
           const {chromium}=require('playwright');
           const fs=require('fs');
+          const dns=require('node:dns').promises;
+          const tls=require('node:tls');
           const targets=[
             ['homepage','https://sjsj48.github.io/'],
-            ['lunar','https://sjsj48.github.io/sjsj48-Lunar-Viewer/']
+            ['lunar','https://sjsj48.github.io/sjsj48-Lunar-Viewer/'],
+            ['hongkong','https://sjsjsj.top/'],
+            ['hongkong-www','https://www.sjsjsj.top/']
           ];
+          const errorText=e=>String(e?.message||e).slice(0,250);
+          const hostOf=u=>{try{return new URL(u).hostname;}catch{return null;}};
+          const safeUrl=u=>{try{const x=new URL(u);return x.origin+x.pathname;}catch{return String(u).split('?')[0];}};
+          async function dnsProbe(host){
+            const resolver=new dns.Resolver({timeout:4000,tries:2});
+            const queries=[['A',resolver.resolve4(host)],['AAAA',resolver.resolve6(host)],['CNAME',resolver.resolveCname(host)]];
+            const entries=await Promise.all(queries.map(async ([key,p])=>{
+              try{return [key,{records:await p}];}catch(e){return [key,{records:[],error:e.code||errorText(e)}];}
+            }));
+            const result=Object.fromEntries(entries);
+            result.ok=result.A.records.length>0||result.AAAA.records.length>0;
+            return result;
+          }
+          function sslProbe(host){
+            return new Promise(resolve=>{
+              let socket, done=false;
+              const finish=value=>{if(done)return;done=true;clearTimeout(timer);socket?.destroy();resolve(value);};
+              const timer=setTimeout(()=>finish({status:'critical',error:'TLS timeout'}),10000);
+              try{
+                // Inspect the served leaf even if invalid; HTTP/browser requests remain strictly verified.
+                socket=tls.connect({host,port:443,servername:host,rejectUnauthorized:false},()=>{
+                  try{
+                    const cert=socket.getPeerCertificate();
+                    if(!cert?.valid_to)return finish({status:'critical',error:'No peer certificate'});
+                    const hostnameError=tls.checkServerIdentity(host,cert);
+                    const daysRemaining=Math.floor((Date.parse(cert.valid_to)-Date.now())/86400000);
+                    const dateValid=Number.isFinite(daysRemaining)&&Date.parse(cert.valid_from)<=Date.now()&&Date.parse(cert.valid_to)>Date.now();
+                    const chainTrusted=socket.authorized?true:socket.authorizationError==='ERR_TLS_CERT_ALTNAME_INVALID'?null:false;
+                    const hostnameMatch=!hostnameError;
+                    const status=!socket.authorized||!hostnameMatch||!dateValid||daysRemaining<=14?'critical':daysRemaining<=30?'warning':'ok';
+                    finish({status,hostnameMatch,chainTrusted,authorized:socket.authorized,authorizationError:socket.authorizationError||null,hostnameError:hostnameError?.message||null,validFrom:cert.valid_from,validTo:cert.valid_to,daysRemaining,issuer:cert.issuer?.O||cert.issuer?.CN||null,protocol:socket.getProtocol()});
+                  }catch(e){finish({status:'critical',error:errorText(e)});}
+                });
+                socket.once('error',e=>finish({status:'critical',error:errorText(e)}));
+              }catch(e){finish({status:'critical',error:errorText(e)});}
+            });
+          }
           (async()=>{
             const browser=await chromium.launch({headless:true});
             const report={timestamp:new Date().toISOString(),sites:[]};
             const full=process.env.FULL_CHECK==='true';
             for(const [name,url] of targets){
-              const row={name,url,http:null,https:null,ms:null,errors:[],checks:{},links:[]};
+              const row={name,url,http:null,https:null,ms:null,errors:[],checks:{},links:[],warnings:[],dns:null,ssl:null,httpsDirect:null,finalUrl:null};
               report.sites.push(row);
-              const context=await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'reduce'});
+              const host=new URL(url).hostname;
+              [row.dns,row.ssl]=await Promise.all([dnsProbe(host),sslProbe(host)]);
+              if(!row.dns.ok)row.errors.push('DNS: no A/AAAA result');
+              if(row.ssl.status==='critical')row.errors.push('TLS critical: '+(row.ssl.error||row.ssl.authorizationError||('remaining days '+row.ssl.daysRemaining)));
+              if(row.ssl.status==='warning')row.warnings.push('TLS expires in '+row.ssl.daysRemaining+' days');
+              const context=await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'reduce',serviceWorkers:'block',ignoreHTTPSErrors:false});
+              await context.addInitScript(()=>{window.__SJSJ48_MONITOR__=true;try{localStorage.setItem('sjsj48-analytics-optout-v1','1');}catch{}});
+              let blockedAnalytics=0;
+              await context.route(/\/rest\/v1\/site_visit_intake(?:\?|$)/,route=>{blockedAnalytics++;return route.fulfill({status:204,body:''});});
+              const assets=new Map();
               const page=await context.newPage();
               page.on('pageerror',e=>row.errors.push('JS: '+String(e).slice(0,300)));
-              page.on('requestfailed',r=>row.errors.push('Request failed: '+r.url().split('?')[0]+' '+r.failure()?.errorText));
-              page.on('response',r=>{if(r.status()>=400)row.errors.push('HTTP '+r.status()+': '+r.url().split('?')[0]);});
+              page.on('requestfailed',r=>{row.errors.push('Request failed: '+safeUrl(r.url())+' '+r.failure()?.errorText);if(['script','stylesheet','image','font'].includes(r.resourceType()))assets.set(safeUrl(r.url()),{url:safeUrl(r.url()),type:r.resourceType(),error:r.failure()?.errorText});});
+              page.on('response',r=>{if(r.status()>=400)row.errors.push('HTTP '+r.status()+': '+safeUrl(r.url()));const type=r.request().resourceType();if(['script','stylesheet','image','font'].includes(type))assets.set(safeUrl(r.url()),{url:safeUrl(r.url()),type,status:r.status()});});
               try {
                 const http=await context.request.get(url.replace('https:','http:'),{maxRedirects:0,timeout:10000});
                 row.http={status:http.status(),location:http.headers().location||null};
+                row.checks.httpRedirectToHttps=!!(row.http.status>=300&&row.http.status<400&&row.http.location&&new URL(row.http.location,url.replace('https:','http:')).protocol==='https:');
+                await http.dispose();
               }catch(e){row.errors.push('HTTP probe: '+e.message.slice(0,200));}
               try{
                 const start=Date.now();
+                const direct=await context.request.get(url,{maxRedirects:0,timeout:10000});
+                row.httpsDirect={status:direct.status(),location:direct.headers().location?safeUrl(new URL(direct.headers().location,url).href):null,ms:Date.now()-start};
+                await direct.dispose();
+              }catch(e){row.errors.push('HTTPS direct: '+errorText(e));}
+              try{
+                const start=Date.now();
                 const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:25000});
-                row.ms=Date.now()-start;row.https=response?.status()??null;
+                row.ms=Date.now()-start;row.https=response?.status()??null;row.finalUrl=safeUrl(page.url());
+                row.checks.finalHttps=page.url().startsWith('https://');
                 await page.waitForTimeout(1800);
                 row.title=await page.title();
                 row.checks.rendered=await page.locator('body').innerText().then(t=>t.trim().length>0);
                 row.links=await page.locator('a[href]').evaluateAll(nodes=>[...new Set(nodes.map(n=>n.href).filter(u=>u.startsWith('https://')&&!u.includes('#')))].slice(0,12));
-                if(full){
+                if(full && ['homepage','lunar'].includes(name)){
                   await page.screenshot({path:'monitor/'+name+'-desktop.png',timeout:10000});
                   if(name==='homepage'){
                     for(const [key,selector] of [['music','#quick-music'],['guestbook','#quick-guest']]){
@@ -72,7 +134,7 @@ jobs:
                         if(key==='music'){
                           row.checks.audioElement=await page.locator('#audio').count()>0;
                           const src=await page.locator('#audio').getAttribute('src');
-                          if(src){const a=await context.request.get(new URL(src,url).href,{headers:{Range:'bytes=0-1023'},timeout:10000});row.checks.audioResource=a.status();}
+                          if(src){const a=await context.request.get(new URL(src,url).href,{headers:{Range:'bytes=0-1023'},timeout:10000});row.checks.audioResource=a.status();await a.dispose();}
                         }
                         if(await page.locator('#tool-close').isVisible())await page.locator('#tool-close').click({timeout:4000});
                         if(await page.locator('#quick-trigger').getAttribute('aria-expanded')==='true')await page.locator('#quick-trigger').click({timeout:4000});
@@ -91,19 +153,26 @@ jobs:
                   await page.screenshot({path:'monitor/'+name+'-mobile.png',timeout:10000});
                 }
               }catch(e){row.errors.push(e.message.slice(0,350));}
+              const finalHost=hostOf(row.finalUrl)||host;
+              const observed=[...assets.values()].filter(a=>[host,finalHost].includes(hostOf(a.url)));
+              const key=observed.filter(a=>['script','stylesheet'].includes(a.type));
+              row.checks.keyResources={status:key.length===0?'not verified':key.some(a=>a.error||a.status>=400)?'failed':'observed ok',observed:key.length,failed:key.filter(a=>a.error||a.status>=400).length,items:key.slice(0,25)};
+              row.checks.staticResources={observed:observed.length,failed:observed.filter(a=>a.error||a.status>=400).length,failedItems:observed.filter(a=>a.error||a.status>=400).slice(0,20)};
+              row.checks.analytics={monitorFlag:true,requestGuard:true,blockedRequests:blockedAnalytics};
               row.errors=[...new Set(row.errors)].slice(0,40);
               await context.close();
             }
             await browser.close();
             fs.writeFileSync('monitor/report.json',JSON.stringify(report,null,2));
             console.log('MONITOR_REPORT '+JSON.stringify(report));
-            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## Website health\n\n'+report.sites.map(s=>'- '+s.name+': HTTPS '+s.https+', DOMContentLoaded '+s.ms+' ms, '+s.errors.length+' errors').join('\n')+'\n');
-            if(report.sites.some(s=>s.https===null||s.https>=400||!s.checks.rendered))process.exitCode=1;
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## Website health\n\n'+report.sites.map(s=>'- '+s.name+': HTTPS '+s.https+', DOMContentLoaded '+s.ms+' ms, '+s.errors.length+' errors, TLS '+s.ssl.status+' ('+(s.ssl.daysRemaining??'unknown')+' days)').join('\n')+'\n');
+            if(report.sites.some(s=>s.https===null||s.https>=400||!s.checks.rendered||!s.checks.finalHttps||!s.dns.ok||s.ssl.status==='critical'||!s.httpsDirect||s.httpsDirect.status>=400||s.checks.keyResources.failed>0))process.exitCode=1;
           })().catch(e=>{console.error(e);process.exitCode=1});
           JS
           node monitor.cjs
       - name: Save report and screenshots
-        if: always()
+        # Hourly JSON is preserved in MONITOR_REPORT logs; retain artifacts only for deep checks.
+        if: always() && (github.event.schedule == '30 11 * * *' || github.event_name == 'workflow_dispatch' || github.event_name == 'push')
         uses: actions/upload-artifact@v4
         with:
           name: website-health
