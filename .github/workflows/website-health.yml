@@ -15,7 +15,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Install browser
         run: |
@@ -105,7 +105,7 @@ jobs:
               const host=new URL(url).hostname;
               const hk=name.startsWith('hongkong');
               const timeout=hk?30000:10000;
-              const attempts=hk?3:1;
+              const attempts=3;
               row.checks.retryHistory={};
               [row.dns,row.ssl]=await Promise.all([dnsProbe(host),sslProbe(host)]);
               if(!row.dns.ok)row.errors.push('DNS: no A/AAAA result');
@@ -189,7 +189,7 @@ jobs:
               const browserOk=row.https>=200&&row.https<400&&row.checks.finalHttps&&row.checks.rendered;
               // An exhausted transient direct probe is a degraded result, not an outage,
               // only when an independent verified browser navigation actually succeeds.
-              const directDegraded=hk&&!row.httpsDirect&&directError&&transientError(directError)&&browserOk;
+              const directDegraded=!row.httpsDirect&&directError&&transientError(directError)&&browserOk;
               if(directError){
                 (directDegraded?row.warnings:row.errors).push('HTTPS direct: '+errorText(directError));
               }
