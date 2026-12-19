@@ -15,7 +15,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - name: Install browser
         run: |
@@ -40,6 +40,27 @@ jobs:
           const errorText=e=>String(e?.message||e).slice(0,250);
           const hostOf=u=>{try{return new URL(u).hostname;}catch{return null;}};
           const safeUrl=u=>{try{const x=new URL(u);return x.origin+x.pathname;}catch{return String(u).split('?')[0];}};
+          const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+          const transientStatus=s=>[408,429,500,502,503,504].includes(s);
+          const transientError=e=>/timeout|timed out|ETIMEDOUT|ECONNRESET|ECONNREFUSED|EAI_AGAIN|ENOTFOUND|EPIPE|ERR_(CONNECTION|TIMED_OUT|NAME_NOT_RESOLVED|NETWORK_CHANGED|INTERNET_DISCONNECTED|HTTP2_PROTOCOL_ERROR|EMPTY_RESPONSE|ADDRESS_UNREACHABLE)/i.test(String(e?.message||e));
+          // Keep each attempt visible; do not retry certificate errors or permanent 4xx responses.
+          async function retryProbe(row,label,attempts,probe){
+            const history=row.checks.retryHistory[label]=[];
+            for(let i=1;i<=attempts;i++){
+              const start=Date.now();
+              try{
+                const result=await probe();
+                history.push({attempt:i,ms:Date.now()-start,status:result.status});
+                if(!transientStatus(result.status)||i===attempts)return result;
+              }catch(e){
+                const transient=transientError(e);
+                history.push({attempt:i,ms:Date.now()-start,error:errorText(e),transient});
+                if(!transient||i===attempts)throw e;
+              }
+              row.warnings.push(label+' attempt '+i+' failed; retrying');
+              await sleep(i*1000);
+            }
+          }
           async function dnsProbe(host){
             const resolver=new dns.Resolver({timeout:4000,tries:2});
             const queries=[['A',resolver.resolve4(host)],['AAAA',resolver.resolve6(host)],['CNAME',resolver.resolveCname(host)]];
@@ -82,6 +103,10 @@ jobs:
               const row={name,url,http:null,https:null,ms:null,errors:[],checks:{},links:[],warnings:[],dns:null,ssl:null,httpsDirect:null,finalUrl:null};
               report.sites.push(row);
               const host=new URL(url).hostname;
+              const hk=name.startsWith('hongkong');
+              const timeout=hk?30000:10000;
+              const attempts=hk?3:1;
+              row.checks.retryHistory={};
               [row.dns,row.ssl]=await Promise.all([dnsProbe(host),sslProbe(host)]);
               if(!row.dns.ok)row.errors.push('DNS: no A/AAAA result');
               if(row.ssl.status==='critical')row.errors.push('TLS critical: '+(row.ssl.error||row.ssl.authorizationError||('remaining days '+row.ssl.daysRemaining)));
@@ -95,22 +120,30 @@ jobs:
               page.on('pageerror',e=>row.errors.push('JS: '+String(e).slice(0,300)));
               page.on('requestfailed',r=>{row.errors.push('Request failed: '+safeUrl(r.url())+' '+r.failure()?.errorText);if(['script','stylesheet','image','font'].includes(r.resourceType()))assets.set(safeUrl(r.url()),{url:safeUrl(r.url()),type:r.resourceType(),error:r.failure()?.errorText});});
               page.on('response',r=>{if(r.status()>=400)row.errors.push('HTTP '+r.status()+': '+safeUrl(r.url()));const type=r.request().resourceType();if(['script','stylesheet','image','font'].includes(type))assets.set(safeUrl(r.url()),{url:safeUrl(r.url()),type,status:r.status()});});
+              const requestProbe=async address=>{
+                const start=Date.now();
+                const response=await context.request.get(address,{maxRedirects:0,timeout});
+                try{return {status:response.status(),location:response.headers().location||null,ms:Date.now()-start};}
+                finally{await response.dispose();}
+              };
               try {
-                const http=await context.request.get(url.replace('https:','http:'),{maxRedirects:0,timeout:10000});
-                row.http={status:http.status(),location:http.headers().location||null};
+                row.http=await retryProbe(row,'HTTP probe',attempts,()=>requestProbe(url.replace('https:','http:')));
                 row.checks.httpRedirectToHttps=!!(row.http.status>=300&&row.http.status<400&&row.http.location&&new URL(row.http.location,url.replace('https:','http:')).protocol==='https:');
-                await http.dispose();
-              }catch(e){row.errors.push('HTTP probe: '+e.message.slice(0,200));}
+                if(!row.checks.httpRedirectToHttps)row.warnings.push('HTTP did not redirect to HTTPS');
+              }catch(e){row.errors.push('HTTP probe: '+errorText(e));}
+              let directError=null;
               try{
-                const start=Date.now();
-                const direct=await context.request.get(url,{maxRedirects:0,timeout:10000});
-                row.httpsDirect={status:direct.status(),location:direct.headers().location?safeUrl(new URL(direct.headers().location,url).href):null,ms:Date.now()-start};
-                await direct.dispose();
-              }catch(e){row.errors.push('HTTPS direct: '+errorText(e));}
+                row.httpsDirect=await retryProbe(row,'HTTPS direct',attempts,()=>requestProbe(url));
+                if(row.httpsDirect.location)row.httpsDirect.location=safeUrl(new URL(row.httpsDirect.location,url).href);
+              }catch(e){directError=e;}
               try{
-                const start=Date.now();
-                const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:25000});
-                row.ms=Date.now()-start;row.https=response?.status()??null;row.finalUrl=safeUrl(page.url());
+                const navigation=await retryProbe(row,'Browser navigation',attempts,async()=>{
+                  assets.clear();
+                  const start=Date.now();
+                  const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:hk?30000:25000});
+                  return {status:response?.status()??null,ms:Date.now()-start};
+                });
+                row.ms=navigation.ms;row.https=navigation.status;row.finalUrl=safeUrl(page.url());
                 row.checks.finalHttps=page.url().startsWith('https://');
                 await page.waitForTimeout(1800);
                 row.title=await page.title();
@@ -153,6 +186,15 @@ jobs:
                   await page.screenshot({path:'monitor/'+name+'-mobile.png',timeout:10000});
                 }
               }catch(e){row.errors.push(e.message.slice(0,350));}
+              const browserOk=row.https>=200&&row.https<400&&row.checks.finalHttps&&row.checks.rendered;
+              // An exhausted transient direct probe is a degraded result, not an outage,
+              // only when an independent verified browser navigation actually succeeds.
+              const directDegraded=hk&&!row.httpsDirect&&directError&&transientError(directError)&&browserOk;
+              if(directError){
+                (directDegraded?row.warnings:row.errors).push('HTTPS direct: '+errorText(directError));
+              }
+              row.checks.httpsDirectState=directDegraded?'degraded: browser verified':row.httpsDirect?'measured':'failed';
+              if(hk&&row.ms>=5000)row.warnings.push('Slow DOMContentLoaded: '+row.ms+' ms (threshold 5000 ms)');
               const finalHost=hostOf(row.finalUrl)||host;
               const observed=[...assets.values()].filter(a=>[host,finalHost].includes(hostOf(a.url)));
               const key=observed.filter(a=>['script','stylesheet'].includes(a.type));
@@ -165,8 +207,8 @@ jobs:
             await browser.close();
             fs.writeFileSync('monitor/report.json',JSON.stringify(report,null,2));
             console.log('MONITOR_REPORT '+JSON.stringify(report));
-            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## Website health\n\n'+report.sites.map(s=>'- '+s.name+': HTTPS '+s.https+', DOMContentLoaded '+s.ms+' ms, '+s.errors.length+' errors, TLS '+s.ssl.status+' ('+(s.ssl.daysRemaining??'unknown')+' days)').join('\n')+'\n');
-            if(report.sites.some(s=>s.https===null||s.https>=400||!s.checks.rendered||!s.checks.finalHttps||!s.dns.ok||s.ssl.status==='critical'||!s.httpsDirect||s.httpsDirect.status>=400||s.checks.keyResources.failed>0))process.exitCode=1;
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## Website health\n\n'+report.sites.map(s=>'- '+s.name+': HTTPS '+s.https+', DOMContentLoaded '+s.ms+' ms, '+s.errors.length+' errors, '+s.warnings.length+' warnings, TLS '+s.ssl.status+' ('+(s.ssl.daysRemaining??'unknown')+' days)').join('\n')+'\n');
+            if(report.sites.some(s=>s.https===null||s.https>=400||!s.checks.rendered||!s.checks.finalHttps||!s.dns.ok||s.ssl.status==='critical'||(!s.httpsDirect&&s.checks.httpsDirectState!=='degraded: browser verified')||s.httpsDirect?.status>=400||s.checks.keyResources.failed>0))process.exitCode=1;
           })().catch(e=>{console.error(e);process.exitCode=1});
           JS
           node monitor.cjs
