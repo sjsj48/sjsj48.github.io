@@ -1865,7 +1865,10 @@ body:has(.mr,#results) #orb-tip{display:none!important}
 .mr-head{flex-wrap:wrap}
 .mr .mr-back{color:inherit}
 .mr .mr-steps{overflow:clip;display:flow-root}
-.mr .mr-guide .timeline{margin:0 20px;padding-block:16px;border-top:1px solid var(--mr-line)}
+.mr .mr-guide .mr-list{margin:0 16px;padding:18px 0;list-style:none;border-top:1px solid var(--mr-line);counter-reset:step}
+.mr .mr-list li{position:relative;counter-increment:step;padding:0 0 19px 39px}
+.mr .mr-list li:last-child{padding-bottom:0}
+.mr .mr-list li::before{content:counter(step);position:absolute;top:-2px;left:0;width:27px;height:27px;display:grid;place-items:center;border-radius:50%;background:#e5d8f8;color:#654180;font-size:14px;font-weight:650}
 .mr .mr-guide li strong{color:#60477d;font-size:15px}
 .mr .mr-guide .mr-note{border-top:1px solid var(--mr-line)}
 @media(max-width:760px){

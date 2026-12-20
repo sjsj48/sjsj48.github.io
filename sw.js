@@ -1,4 +1,4 @@
-const CACHE='sjsj-static-v30', AUDIO='sjsj-audio-v1';
+const CACHE='sjsj-static-v31', AUDIO='sjsj-audio-v1';
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('sjsj-static-')&&k!==CACHE)await caches.delete(k);await self.clients.claim()})()));
 let warming;
