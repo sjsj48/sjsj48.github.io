@@ -1726,7 +1726,7 @@ dialog.album-lightbox::backdrop{background:#241b3e70;backdrop-filter:blur(15px);
 /* Keep the site's glass shell, navigation, aurora, particles, cursors & motion. */
 .preview-moonrise{position:relative;isolation:isolate;overflow:hidden;border-radius:16px}
 .preview-moonrise span{position:absolute;bottom:12px;right:12px;display:flex;align-items:center;gap:6px;background:#18102788;color:#fff;padding:6px 11px;border-radius:24px;backdrop-filter:blur(15px);font:600 12px/1.4 system-ui;border:1px solid #fff5}
-.preview-moonrise svg{width:16px;height:16px}
+.project-cover.preview-moonrise .ico{width:16px;height:16px;stroke-width:1.8}
 #view .mr{--mr-ink:#31263e;--mr-dim:#6a607a;--mr-accent:#8461ad;--mr-line:#70519129;position:relative;color:var(--mr-ink);padding:clamp(16px,2.1vw,28px);max-width:none;margin:0;overflow:visible}
 .mr [hidden]{display:none!important}
 .mr *{min-width:0}
