@@ -59,7 +59,7 @@ const tr=(zh,en)=>language==='zh'?zh:en;
 const siteName=()=>tr('水晶水晶','Amethyst');
 const profileIconPaths=["M8 20v-3c-4 1-4-2-6-2m14 5v-4c4-1 5-4 4-7l-1-1V4l-4 2a13 13 0 0 0-6 0L5 4v4c-3 4-1 8 3 9","M8 3l3 3m5-3-3 3M3 7h18v13H3zM8 11v3m8-3v3","M4 3h4l12 18h-4zM20 3l-6 7m-4 4-6 7","M16 4c-6-2-10 4-6 9 3 4 8 1 6-3-2-3-7-2-9 2-3 6 4 11 10 7 5-3 4-10 0-13","M4 8l4-3 2 1h4l2-1 4 3 2 10-5 2-2-2H9l-2 2-5-2zM8 12v2m8-2v2"];
 const profileLinks=[['GitHub','https://github.com/sjsj48'],['哔哩哔哩','https://space.bilibili.com/1524785518','Bilibili'],['X','https://x.com/B0DFCE'],['网易云音乐','https://music.163.com/#/user/home?id=3393844911','NetEase Cloud Music'],['Discord','https://discord.com/users/1390138144413716521']];
-const projects=[{description:['Minecraft 皮肤与 Lunar Client 饰品的交互式 3D 预览工具。','Interactive 3D preview for Minecraft skins and Lunar Client cosmetics.'],id:'lunar-viewer',name:'Lunar Viewer',category:'web',tags:['Minecraft','3D','Web'],live:'https://sjsj48.github.io/sjsj48-Lunar-Viewer/',source:'https://github.com/sjsj48/sjsj48-Lunar-Viewer'},
+const projects=[...(window.Moonrise?[Moonrise.entry]:[]),{description:['Minecraft 皮肤与 Lunar Client 饰品的交互式 3D 预览工具。','Interactive 3D preview for Minecraft skins and Lunar Client cosmetics.'],id:'lunar-viewer',name:'Lunar Viewer',category:'web',tags:['Minecraft','3D','Web'],live:'https://sjsj48.github.io/sjsj48-Lunar-Viewer/',source:'https://github.com/sjsj48/sjsj48-Lunar-Viewer'},
   {id:'chat-switch',download:'downloads/astrbot_plugin_chat_switch-v1.3.0.zip',name:'聊天开关',english:'Chat Switch',category:'astrbot',tags:['AstrBot','QQ','v1.3.0'],
    description:['按群号或 QQ 号独立控制机器人回复，也可以一次开关所有会话。','Control bot replies per QQ user or group, or toggle every conversation at once.'],
    detail:['通过 /lt 管理会话，支持查看状态、封禁和解除封禁。使用 /lt on all 或 /lt off all 批量切换。','Use /lt to check status, ban or unban. Switch all conversations with /lt on all or /lt off all.'],
@@ -70,11 +70,13 @@ const projects=[{description:['Minecraft 皮肤与 Lunar Client 饰品的交互�
    compatibility:'AstrBot ≥ 4.13, < 5 · QQ / Telegram / Discord / Slack / WebChat'}
 ];
 function projectPreview(p){
+  if(p.id===window.Moonrise?.entry.id)return Moonrise.cover(tr);
   const source=p.category==='astrbot'?'assets/projects/astrbot.png':'assets/projects/lunar.png';
   return '<div class="project-cover preview-'+p.id+'"><img src="'+source+'"'+optimizedImageAttrs(source)+' decoding="async" alt=""></div>';
 }
 function projectName(p){return tr(p.name,p.english||p.name);}
 function projectDetails(project){
+  if(project.id===window.Moonrise?.entry.id)return Moonrise.detail(tr);
   const number=String(projects.indexOf(project)+1).padStart(2,'0');
   const downloadIcon='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg>';
   const actions=project.download
@@ -711,7 +713,7 @@ function render(fromContent){
   $('#site-footer').hidden=path==='/';
   let html='';
   if(path==='/')html=landing();
-else if(path==='/projects'){html='<section class="glass panel page"><div class="eyebrow">PROJECT INDEX</div><h2>'+tr('所有项目','All projects')+'</h2><div class="filters"><button data-cat="all">'+tr('全部','All')+'</button><button data-cat="web">Web</button><button data-cat="astrbot">AstrBot</button><input class="search" id="search" aria-label="Search" placeholder="'+tr('搜索项目','Search projects')+'"></div><div id="results"></div></section>'}
+else if(path==='/projects'){html='<section class="glass panel page"><div class="eyebrow">PROJECT INDEX</div><h2>'+tr('所有项目','All projects')+'</h2><div class="filters"><button data-cat="all">'+tr('全部','All')+'</button>'+(window.Moonrise?'<button data-cat="build">'+tr('建筑','Builds')+'</button>':'')+'<button data-cat="web">Web</button><button data-cat="astrbot">AstrBot</button><input class="search" id="search" aria-label="Search" placeholder="'+tr('搜索项目','Search projects')+'"></div><div id="results"></div></section>'}
 else if(projects.some(project=>path==='/projects/'+project.id)){
   html=projectDetails(projects.find(project=>path==='/projects/'+project.id));
 }
@@ -728,7 +730,7 @@ else if(path==='/about'){
   html='<section class="glass panel page bio"><div><img class="avatar" src="assets/avatar/avatar.jpg"'+optimizedImageAttrs('assets/avatar/avatar.jpg')+' width="256" height="256" alt="'+siteName()+'"><h2>'+siteName()+'</h2>'+intro+'</div><div class="companion-media"><img class="companion" decoding="async" src="assets/companion/companion.webp" width="480" height="480" alt="" /></div></section><section class="glass panel page"><h2>'+tr('个人链接','Find me online')+'</h2><div class="profile-links">'+profileLinks.map(([name,href,en],i)=>'<a class="pill" href="'+href+'" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="'+profileIconPaths[i]+'"/></svg>'+tr(name,en||name)+' '+icon('external')+'</a>').join('')+'</div></section>';
 }
 else{html='<section class="glass panel page"><h2>404</h2><a href="#/">Home</a></section>'}
-$('#view').innerHTML='<div class="view">'+html+'</div>';if($('#retry-logs'))$('#retry-logs').onclick=()=>render();imageFeedback();setupWelcome();setupAlbum();animateUpdates();document.dispatchEvent(new Event('viewrender'));if(path==='/projects'){const update=()=>{$('#results').innerHTML=projects.filter(p=>(category==='all'||p.category===category)&&[p.name,p.english,...p.tags].join(' ').toLowerCase().includes(query.toLowerCase())).map(projectCard).join('')||'<p>'+tr('暂无匹配项目','No matching projects')+'</p>';document.querySelectorAll('[data-cat]').forEach(b=>b.classList.toggle('active',b.dataset.cat===category))};$('#search').value=query;$('#search').oninput=e=>{query=e.target.value;update()};document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{category=b.dataset.cat;update()});update()}}
+$('#view').innerHTML='<div class="view">'+html+'</div>';if($('#retry-logs'))$('#retry-logs').onclick=()=>render();imageFeedback();setupWelcome();setupAlbum();animateUpdates();document.dispatchEvent(new Event('viewrender'));if(path==='/projects'){const update=()=>{$('#results').innerHTML=projects.filter(p=>(category==='all'||p.category===category)&&[p.name,p.english,p.id,...p.tags].join(' ').toLowerCase().includes(query.toLowerCase())).map(projectCard).join('')||'<p>'+tr('暂无匹配项目','No matching projects')+'</p>';document.querySelectorAll('[data-cat]').forEach(b=>b.classList.toggle('active',b.dataset.cat===category))};$('#search').value=query;$('#search').oninput=e=>{query=e.target.value;update()};document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{category=b.dataset.cat;update()});update()}}
 let navigationId=0;
 window.addEventListener('hashchange',async()=>{
   const id=++navigationId;
