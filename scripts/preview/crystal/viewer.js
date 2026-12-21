@@ -81,7 +81,7 @@ window.crystalViewer=async function viewer(T) {
       walkLoading=true;walkFailed=false;send();
       try{
         if(!walk){
-          const game=await import('./walk.js?v=15')
+          const game=await import('./walk.js?v=16')
           walk=await game.createMoonriseWalk(T,world,model,data.states,canvas)
         }
         pointers.clear();rotating=false;walk.setActive(true);last=0;wake();

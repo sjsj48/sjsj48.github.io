@@ -18,7 +18,7 @@ function summon(){
   busy=true
   const js=document.createElement('script')
   js.src='/scripts/interaction/crystal-companion-v18.js?v=crystal22'
-  js.onload=()=>{busy=false;sync();if(frame&&state==='orbit'&&!$('panel').open)enter(true)}
+  js.onload=()=>{busy=false;sync();if(pending&&frame&&state==='orbit'&&!$('panel').open)enter(true)}
   js.onerror=()=>{busy=false;$('pats').textContent='没连上，再摸五次试试。'}
   document.head.append(js)
 }
@@ -27,9 +27,16 @@ document.querySelector('.portrait-frame').onclick=()=>{
   const now=performance.now()
   count=now-last<3000?count+1:1;last=now
   $('pats').textContent='摸摸头　'+count+' / 5'
-  if(count===5){count=0;summon()}
+  if(count===5){count=0;pending=true
+    try{sessionStorage.setItem(handoff,'1')}catch{}
+    summon()}
 }
-try{if(sessionStorage.getItem(storeKey)==='1')summon()}catch{}
+const handoff='sjsj48.crystal.handoff'
+let pending=false
+try{
+  pending=sessionStorage.getItem(handoff)==='1'
+  if(pending||sessionStorage.getItem(storeKey)==='1')summon()
+}catch{}
 function hidePal(value){
   if($('pet-preview'))$('pet-preview').hidden=value
 
@@ -66,7 +73,7 @@ function openWorld(play=false){
   frame=document.createElement('iframe')
   frame.title='新岁同游三维建筑'
   frame.allowFullscreen=true
-  frame.src='/scripts/preview/crystal/viewer.html?v=15'
+  frame.src='/scripts/preview/crystal/viewer.html?v=16'
   $('model').append(frame)
   $('walkBtn').disabled=true
   $('hint').textContent='正在加载建筑…'
@@ -81,16 +88,25 @@ function route(){
 }
 async function enter(invite=false){
   if(state!=='orbit')return
+  if(invite){
+    pending=false
+    try{sessionStorage.removeItem(handoff)}catch{}
+  }
   state='entering';$('walkBtn').disabled=true
   const id=serial,actor=pet()?.getElementById('pet')
   if(invite&&actor&&!reduced){
     status('哇！这里居然可以进去诶！')
     const b=actor.getBoundingClientRect()
-    const dx=innerWidth*.50-b.x-b.width/2,dy=innerHeight*.46-b.y-b.height/2
+    const dx=innerWidth*.50-b.x-b.width/2,dy=innerHeight*.5-b.y-b.height/2
     const steps=[{offset:0,translate:'0px 0px'},{offset:.23,translate:'0px -14px',rotate:'-9deg'}]
     for(let i=1;i<=10;i++)steps.push({offset:.23+.042*i,translate:dx*i*.065+'px '+(-12*(i%2))+'px',rotate:(i%2?6:-6)+'deg'})
-    steps.push({offset:.83,translate:dx*.86+'px '+(dy-58)+'px',scale:'.83'},{offset:1,translate:dx+'px '+dy+'px',scale:'.06',opacity:0})
-    petAnimation=actor.animate(steps,{duration:1850,fill:'forwards'})
+    // A short anticipation, then follow a parabolic arc into the model.
+    for(let i=0;i<=18;i++){
+      const t=i/18,x=dx*(.65+.35*t),y=dy*t-4*t*(1-t)*Math.min(168,innerHeight*.21)
+      steps.push({offset:.64+.36*t,translate:x+'px '+y+'px',rotate:(-12*Math.sin(Math.PI*t))+'deg',
+        scale:String(1-.94*t*t),opacity:Math.min(1,4*(1-t))})
+    }
+    petAnimation=actor.animate(steps,{duration:2080,fill:'forwards'})
     await petAnimation.finished.catch(()=>{})
     if(id!==serial)return
   }
@@ -134,7 +150,7 @@ window.addEventListener('message',e=>{
     document.querySelector('.bar').hidden=false
     if($('panel').open)send('pause')
     if(repeat)enter()
-    else if(awake()&&!$('panel').open)enter(true)
+    else if(pending&&awake()&&!$('panel').open)enter(true)
   }
 })
 $('decline').onclick=()=>{

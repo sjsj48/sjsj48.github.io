@@ -53,6 +53,18 @@ html:lang(en) .portrait-frame::after{content:'✦ Pat 5 times to summon me!'}
 <script>
 (()=>{
  let count=0,last=-Infinity,busy=false,loaded=false,reset;
+ // Pass a summon once to the explorer in the same tab.
+ let wasAwake=false;
+ new MutationObserver(()=>{
+  const awake=document.documentElement.classList.contains('pal-awake');
+  if(awake===wasAwake)return;
+  wasAwake=awake;
+  try{
+   const key='sjsj48.crystal.handoff';
+   if(awake)sessionStorage.setItem(key,'1');
+   else{sessionStorage.removeItem(key);sessionStorage.removeItem('sjsj48.crystal.preview.awake')}
+  }catch{}
+ }).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
  const petURL='scripts/interaction/crystal-companion-v18.js?v=crystal22';
  const warmPet=()=>{if(navigator.connection?.saveData)return;const link=document.createElement('link');link.rel='preload';link.as='script';link.href=petURL;link.setAttribute('fetchpriority','low');document.head.append(link)};
  const schedulePet=()=>{const boot=document.querySelector('#boot');if(boot&&!boot.classList.contains('done')){setTimeout(schedulePet,250);return}setTimeout(warmPet,1000)};schedulePet();

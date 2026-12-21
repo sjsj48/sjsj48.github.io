@@ -22,12 +22,16 @@ def call(d):
             if attempt==3: raise
         time.sleep(2**attempt)
 if call({"op":"version"}).get("version") != 2: raise RuntimeError("Receiver v2 required")
+# Never publish the branch homepage or reconcile the site manifest in preview.
+preview = os.environ.get("GITHUB_REF") != "refs/heads/main"
 roots={"index.html","style.css","sw.js"}
 dirs={"assets","scripts","media","gallery","admin","downloads"}
 paths=[]
 for p in subprocess.check_output(["git","ls-files","-z"]).decode().split("\0"):
     if p and (p in roots or p.split("/")[0] in dirs):
         f=pathlib.Path(p)
+        if preview and (f.parent != pathlib.Path("scripts/preview/crystal") or f.suffix not in {".css",".js",".html"}):
+            continue
         if f.is_symlink() or not f.is_file(): raise RuntimeError("Unexpected file "+p)
         b=f.read_bytes()
         if len(b)>4400000: raise RuntimeError("File too large "+p)
@@ -44,6 +48,10 @@ for p,b,s in paths:
     if call({"op":"hash","path":p}).get("sha")!=s: raise RuntimeError("Final verification failed "+p)
 print("All",len(paths),"files verified",flush=True)
 
+if preview:
+    if not paths: raise RuntimeError("Empty preview")
+    print("Preview only, site manifest unchanged")
+    raise SystemExit(0)
 manifest=call({"op":"manifest","files":{p:s for p,b,s in paths}})
 if manifest.get("managed")!=len(paths): raise RuntimeError("Manifest verification failed")
 print("Managed files:",manifest["managed"],"Removed:",manifest.get("removed"),flush=True)

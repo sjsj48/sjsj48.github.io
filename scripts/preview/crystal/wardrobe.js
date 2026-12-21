@@ -7,20 +7,22 @@ const instructions={
     ['单击锁定鼠标，移动转向','Esc|释放鼠标'],
     ['前进 / 左移 / 后退 / 右移','W|A|S|D'],
     ['跳跃 / 潜行 / 疾跑','空格|Shift|Ctrl'],
-    ['切换视角','F5'],
+    ['全屏','@full'],
+    ['切换视角','F5|V'],
     ['自由观察时上升 / 下降','空格|Shift'],
     ['与小水晶打招呼 / 开关导览','E|G'],
-    ['操作教程 / 访客皮肤','H|K'],
+    ['操作帮助 / 访客皮肤','H|K'],
     ['回出生点 / 退出探索','R|X']
   ],
   mobile:[
     ['移动，推到底疾跑','左手拖动摇杆'],
-    ['转动视角','右手滑动画面'],
+    ['全屏','@full'],
+    ['转动视角','任意空白处拖动'],
     ['跳跃 / 按住潜行','@jump|@down'],
     ['切换视角','@view'],
     ['自由观察时上升 / 下降','@jump|@down'],
     ['打招呼 / 开关导览','@talk|@guide'],
-    ['操作教程 / 访客皮肤','@book|@shirt'],
+    ['操作帮助 / 访客皮肤','@book|@shirt'],
     ['回出生点 / 退出探索','@reset|@exit']
   ]
 }
@@ -45,7 +47,7 @@ function tutorial(device){
 for(const device in instructions)$(device).onclick=()=>tutorial(device)
 function openPanel(skin){
   if(panel.open||!['play','orbit','closed','loading'].includes(state))return
-  $('panelTitle').textContent=skin?'访客皮肤':'操作教程'
+  $('panelTitle').textContent=skin?'访客皮肤':'操作帮助'
   $('manualPage').hidden=skin;$('skinPage').hidden=!skin
   if(skin){
     $('playerName').value=selected?.name||''
@@ -68,6 +70,7 @@ panel.addEventListener('click',e=>{
 panel.addEventListener('close',()=>{
   request?.abort();request=null
   if(state==='orbit'||state==='play')send('resume')
+  if(state==='orbit'&&pending&&awake())enter(true)
   if(state==='play'){frame.focus();frame.contentDocument.querySelector('canvas')?.focus({preventScroll:true})}
 })
 function readSelection(){
@@ -97,7 +100,13 @@ function refreshControls(){
   $('wear').disabled=!candidate||candidate===selected||!!request||saving
   $('dismiss').disabled=saving
 }
-async function preview(s){
+let back=false
+$('rotateSkin').onclick=()=>{back=!back;preview(candidate,true)}
+async function preview(s,rotate=false){
+  if(!rotate)back=false
+  $('rotateSkin').hidden=!s
+  $('rotateSkin').textContent=back?'查看正面':'查看背面'
+  $('outfit').setAttribute('aria-label',back?'皮肤背面':'皮肤正面')
   candidate=s;refreshControls()
   $('outfitName').textContent=s?.name||'默认访客'
   const ctx=$('outfit').getContext('2d')
@@ -123,8 +132,10 @@ async function preview(s){
     [4-w,8,w,12,44,20,44,36],[12,8,w,12,36,52,52,52],
     [4,20,4,12,4,20,4,36],[8,20,4,12,20,52,4,52]
   ]){
-    ctx.drawImage(image,u,v,a,b,x,y,a,b)
-    ctx.drawImage(image,U,V,a,b,x,y,a,b)
+    const depth=y===0?8:4
+    const du=back?a+depth:0,dest=back?16-x-a:x
+    ctx.drawImage(image,u+du,v,a,b,dest,y,a,b)
+    ctx.drawImage(image,U+du,V,a,b,dest,y,a,b)
   }
 }
 $('findSkin').onsubmit=async e=>{
@@ -133,7 +144,7 @@ $('findSkin').onsubmit=async e=>{
   const task=request=new AbortController()
   refreshControls();report('正在查找公开皮肤…')
   try{
-    const {lookup}=await import('./skin.js?v=15')
+    const {lookup}=await import('./skin.js?v=16')
     const {url,name,slim}=await lookup($('playerName').value,task.signal)
     if(request!==task)return
     report((slim?'纤细':'经典')+'手臂 · 预览中')

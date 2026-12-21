@@ -1,6 +1,6 @@
-import {actor,skinOf} from './actor.js?v=15'
-import {terrain} from './physics.js?v=15'
-import {companion} from './friend.js?v=15'
+import {actor,skinOf} from './actor.js?v=16'
+import {terrain} from './physics.js?v=16'
+import {companion} from './friend.js?v=16'
 
 export async function createMoonriseWalk(T,world,model,states,canvas){
   const land=terrain(model,states)
@@ -24,7 +24,7 @@ export async function createMoonriseWalk(T,world,model,states,canvas){
   try{await applyVisitor(parent.currentVisitor?.())}catch{await applyVisitor(null)}
   const ui=document.createElement('div')
   ui.id='hud';ui.hidden=true
-  const actions={view:['view','第一人称'],guide:['guide','导览'],talk:['talk','招呼'],home:['reset','出生点'],full:['full','全屏'],info:['book','教程'],closet:['shirt','皮肤']}
+  const actions={view:['view','第一人称'],guide:['guide','导览'],talk:['talk','招呼'],home:['reset','出生点'],full:['full','全屏'],info:['book','帮助'],closet:['shirt','皮肤']}
   ui.innerHTML='<div id="actions">'+Object.entries(actions).map(([id,[icon,name]])=>
     '<button id="'+id+'" title="'+name+'" aria-label="'+name+'"><i data-icon="'+icon+'"></i><span>'+name+'</span></button>').join('')+
     '</div><div id="joy" aria-label="移动摇杆"><i></i></div><button id="jump" aria-label="跳跃"><i data-icon="jump"></i></button><button id="duck" aria-label="潜行"><i data-icon="down"></i></button><div id="aim"></div><div id="keys">WASD 移动　·　空格跳跃　·　鼠标转向　·　H 教程</div><button id="bubble" hidden></button><div id="label" hidden>小水晶</div><div id="toast" hidden></div>'
@@ -34,6 +34,11 @@ export async function createMoonriseWalk(T,world,model,states,canvas){
   ui.classList.toggle('touch',coarse)
   const abort=new AbortController()
   const listen=(on,type,fn)=>on.addEventListener(type,fn,{signal:abort.signal})
+  listen(window,'pointerdown',e=>{if(e.pointerType==='touch')ui.classList.add('touch')})
+  listen(window,'resize',clear)
+  listen(window,'contextmenu',e=>{if(active)e.preventDefault()})
+  for(const type of ['gesturestart','gesturechange','touchmove'])
+    document.addEventListener(type,e=>{if(active&&e.cancelable)e.preventDefault()},{passive:false,signal:abort.signal})
   const viewNames=['第一人称','第三人称 · 背面','第三人称 · 正面','自由观察']
   const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
   const post=type=>parent.postMessage({type},location.origin)
@@ -54,8 +59,8 @@ export async function createMoonriseWalk(T,world,model,states,canvas){
     mode=n;free={x:who.x,y:eye,z:who.z}
     if(n===3)free.y+=.12
     const name=viewNames[n]
-    q('view').lastElementChild.textContent=name;q('view').setAttribute('aria-label',name);q('view').title=name
-    q('aim').hidden=n!==0;clear()
+    q('view').lastElementChild.textContent='视角';q('view').setAttribute('aria-label','切换视角 · '+name);q('view').title=name
+    q('aim').hidden=invite;clear()
     if(active&&!invite)toast(name)
   }
   function faceVisitor(){
@@ -86,7 +91,7 @@ export async function createMoonriseWalk(T,world,model,states,canvas){
     reset();canvas.focus({preventScroll:true})
     if(visitorTexture){
       setMode(1);toast('已换装 · 切换视角看正面')
-    }else if(coarse)toast('左手摇杆移动 · 右手滑动转向')
+    }else if(coarse)toast('摇杆移动 · 空白处滑动转向')
     else toast('单击锁定鼠标 · Esc 释放')
     canvas.animate([{opacity:.45},{opacity:1}],{duration:340})
   }
@@ -117,13 +122,13 @@ export async function createMoonriseWalk(T,world,model,states,canvas){
      info:()=>panel('manual'),closet:()=>panel('skin')})){
     q(id).onclick=()=>{fn();canvas.focus({preventScroll:true})}
   }
-  const codes=['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','ControlLeft','ControlRight','F5','KeyR','KeyE','KeyG','KeyX','KeyH','KeyK']
+  const codes=['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','ControlLeft','ControlRight','F5','KeyV','KeyR','KeyE','KeyG','KeyX','KeyH','KeyK']
   listen(window,'keydown',e=>{
     if(e.code==='Escape'){release();clear();return}
     if(!active||invite||!codes.includes(e.code))return
     e.preventDefault();if(e.repeat)return
     keys.add(e.code)
-    if(e.code==='F5')setMode((mode+1)%4)
+    if(e.code==='F5'||e.code==='KeyV')setMode((mode+1)%4)
     if(e.code==='KeyR')reset()
     if(e.code==='KeyG')guide()
     if(e.code==='KeyE')talk()
@@ -156,7 +161,9 @@ export async function createMoonriseWalk(T,world,model,states,canvas){
     if(!drag||drag.id!==e.pointerId||drag.locked||invite)return
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y
     drag.amount+=Math.hypot(dx,dy);drag.x=e.clientX;drag.y=e.clientY
-    turn(dx,dy,e.pointerType==='touch'?.0055:.004)
+    const touch=e.pointerType==='touch'
+    if(touch&&Math.hypot(dx,dy)>Math.min(innerWidth,innerHeight)*.55)return
+    turn(dx,dy,touch?.0055:.004)
   })
   listen(canvas,'pointerup',e=>{
     if(!drag||drag.id!==e.pointerId)return
@@ -166,7 +173,8 @@ export async function createMoonriseWalk(T,world,model,states,canvas){
     if(screen&&Math.abs(x-screen.x)<screen.r*.45&&Math.abs(y-screen.y)<screen.r*.64)talk()
     else if(!invite&&!locked&&e.pointerType==='mouse')tryLock()
   })
-  listen(canvas,'pointercancel',()=>{drag=null})
+  for(const event of ['pointercancel','lostpointercapture'])
+    listen(canvas,event,e=>{if(drag?.id===e.pointerId)drag=null})
   function steer(e){
     const r=q('joy').getBoundingClientRect()
     const x=(e.clientX-r.left-r.width/2)/38,y=(e.clientY-r.top-r.height/2)/38
@@ -181,11 +189,24 @@ export async function createMoonriseWalk(T,world,model,states,canvas){
   listen(q('joy'),'pointermove',e=>{if(e.pointerId===stickID)steer(e)})
   for(const event of ['lostpointercapture','pointerup','pointercancel']){
     listen(q('joy'),event,e=>{if(e.pointerId===stickID){stickID=null;stick.x=stick.y=0;q('joy').firstElementChild.style.transform=''}})
-    listen(q('jump'),event,()=>{held=false})
-    listen(q('duck'),event,()=>{low=false})
   }
-  listen(q('jump'),'pointerdown',e=>{jump=held=true;q('jump').setPointerCapture(e.pointerId)})
-  listen(q('duck'),'pointerdown',e=>{low=true;q('duck').setPointerCapture(e.pointerId)})
+  // Each button owns its pointers independently of the camera and stick.
+  for(const id of ['jump','duck']){
+    const button=q(id),touches=new Set()
+    listen(button,'pointerdown',e=>{
+      touches.add(e.pointerId);button.setPointerCapture(e.pointerId)
+      if(id==='jump')jump=held=true
+      else low=true
+    })
+    for(const event of ['pointerup','pointercancel','lostpointercapture']){
+      listen(button,event,e=>{
+        if(!touches.delete(e.pointerId)||touches.size)return
+        if(id==='jump')held=false
+        else low=false
+      })
+    }
+    listen(window,'blur',()=>touches.clear())
+  }
   function tick(dt,quality){
     if(!active)return
     age+=dt;who.shadow=npc.pos.shadow=quality>0
@@ -266,6 +287,7 @@ export async function createMoonriseWalk(T,world,model,states,canvas){
       node.style.left=clamp(x,edge,innerWidth-edge)+'px'
       node.style.top=Math.max(invite?58:110,y-6)+'px'
     }
+    canvas.dataset.look=[yaw,pitch,Number(who.low)].join(',')
     canvas.dataset.pose=[who.x,who.y,who.z,mode,pos.x,pos.z].map(n=>n.toFixed(2)).join(',')
   }
   function dispose(){

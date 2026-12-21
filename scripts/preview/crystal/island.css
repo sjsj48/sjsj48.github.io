@@ -95,3 +95,7 @@ label{font-size:14px;font-weight:600;display:block}input{border:1px solid #ded3e
 #pats{min-height:1.6em;min-width:min(250px,65vw)}
 .portrait-frame{transition:none;touch-action:manipulation}
 @media(max-width:700px){footer span{display:block}}
+
+#rotateSkin{font-size:13px;color:#543475;background:#fffc;border-radius:20px;padding:6px 13px}
+.playing .scene{touch-action:none;overscroll-behavior:none}
+.playing #model{touch-action:none}
