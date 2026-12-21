@@ -103,7 +103,7 @@ async function enter(invite=false){
     // A short anticipation, then follow a parabolic arc into the model.
     for(let i=0;i<=18;i++){
       const t=i/18,x=dx*(.65+.35*t),y=dy*t-4*t*(1-t)*Math.min(168,innerHeight*.21)
-      steps.push({offset:.64+.36*t,translate:x+'px '+y+'px',rotate:(-12*Math.sin(Math.PI*t))+'deg',
+      steps.push({offset:.66+.34*t,translate:x+'px '+y+'px',rotate:(-12*Math.sin(Math.PI*t))+'deg',
         scale:String(1-.94*t*t),opacity:Math.min(1,4*(1-t))})
     }
     petAnimation=actor.animate(steps,{duration:2080,fill:'forwards'})
