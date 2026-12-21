@@ -5,14 +5,13 @@ body{user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:trans
 canvas{cursor:grab;outline:none}
 [hidden]{display:none!important}
 #hud{position:absolute;inset:0;pointer-events:none;color:white;font:14px system-ui,sans-serif;--top:max(12px,env(safe-area-inset-top));--bottom:max(18px,env(safe-area-inset-bottom));--left:max(12px,env(safe-area-inset-left))}
-#actions,#joy,#jump,#duck,#bubble,#help,#keys,#aim,#label,#toast{position:absolute}
+#actions,#joy,#jump,#duck,#bubble,#keys,#aim,#label,#toast{position:absolute}
 #actions{display:flex;gap:6px;left:var(--left);top:var(--top);flex-wrap:wrap;max-width:calc(100% - 122px)}
-button,#joy,#help,#keys,#label,#toast{color:white;font:inherit;border-radius:24px;border:1px solid #ffffff50;box-shadow:inset 0 1px 1px #fffa,0 4px 20px #1606271e;background:linear-gradient(140deg,#36243bc9,#21192a9c);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-button,#joy,#help{pointer-events:auto;touch-action:none}
-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:41px;height:41px;cursor:pointer;padding:0 10px}
-button:active,button[aria-pressed=true]{background:#ffe2c7;color:#441f2c}
+button,#joy,#keys,#label,#toast{color:white;font:inherit;border-radius:24px;border:1px solid #ffffff50;box-shadow:inset 0 1px 1px #fffa,0 4px 20px #1606271e;background:linear-gradient(140deg,#443164cd,#211a38ad);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+button,#joy{pointer-events:auto;touch-action:none}
+button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:41px;height:42px;cursor:pointer;padding:0 10px}
+button:active,button[aria-pressed=true]{background:#eee0ff;color:#493365}
 svg{width:19px;height:19px;display:block}
-#help{white-space:pre-line;top:calc(54px + var(--top));left:var(--left);padding:14px 20px;line-height:1.9;max-width:90%;max-height:65%;overflow:auto;background:#241932e8}
 #aim{top:50%;left:50%;filter:drop-shadow(0 0 2px #000)}
 #aim:before,#aim:after{content:'';position:absolute;width:15px;height:2px;left:-7px;top:-1px;background:#fffd}
 #aim:after{transform:rotate(90deg)}
@@ -28,4 +27,17 @@ svg{width:19px;height:19px;display:block}
 #jump svg{width:28px;height:28px}
 #hud:not(.touch) :is(#joy,#jump,#duck){display:none}
 .touch #keys{display:none}.touch #toast{max-width:49%;bottom:calc(var(--bottom) + 118px)}
-@media(max-width:700px),(pointer:coarse){#actions span{display:none}#actions{gap:4px;max-width:calc(100% - 99px)}#actions button{height:37px;min-width:37px;padding:0 7px}#help{font-size:12px;top:calc(var(--top) + 77px)}}
+
+#actions button:hover{border-color:#fff}
+#actions{gap:7px}
+#info,#closet{background:linear-gradient(145deg,#fcf7ffed,#deccf8ed 68%,#c4b8eddf);color:#493365;font-weight:580}
+@media(max-width:835px),(pointer:coarse){
+ #actions span{display:none}#actions{gap:5px;max-width:calc(100% - 108px - env(safe-area-inset-right))}
+ #actions button{height:40px;min-width:40px;padding:0}
+}
+@media(max-width:420px){
+ #actions{gap:6px;max-width:228px}
+ #actions #info span,#actions #closet span{display:block;font-size:12px}
+ #actions #info,#actions #closet{padding:0 12px}
+}
+@media(max-width:359px){#actions{max-width:188px}}

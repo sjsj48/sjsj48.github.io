@@ -18,7 +18,7 @@ function summon(){
   busy=true
   const js=document.createElement('script')
   js.src='/scripts/interaction/crystal-companion-v18.js?v=crystal22'
-  js.onload=()=>{busy=false;sync();if(frame&&state==='orbit')enter(true)}
+  js.onload=()=>{busy=false;sync();if(frame&&state==='orbit'&&!$('panel').open)enter(true)}
   js.onerror=()=>{busy=false;$('pats').textContent='没连上，再摸五次试试。'}
   document.head.append(js)
 }
@@ -40,6 +40,8 @@ function status(text=''){
 function send(action){frame?.contentWindow?.postMessage({type:'moonrise',action},location.origin)}
 function closeWorld(){
   serial++;clearTimeout(timeout)
+  $('panel').close()
+  $('stage').classList.remove('playing')
   petAnimation?.cancel()
   if(frame){
     try{frame.contentWindow.stopCrystal?.()}catch{}
@@ -49,7 +51,7 @@ function closeWorld(){
   $('ask').hidden=$('quit').hidden=true
   $('chrome').hidden=false
   $('walkBtn').disabled=false
-  $('walkBtn').lastElementChild.textContent='重新进入'
+  $('walkBtn').querySelector('span').textContent='重新进入'
   $('hint').textContent='再次进入即可恢复三维场景'
   document.querySelector('.bar').hidden=true
   status();state='closed'
@@ -64,10 +66,11 @@ function openWorld(play=false){
   frame=document.createElement('iframe')
   frame.title='新岁同游三维建筑'
   frame.allowFullscreen=true
-  frame.src='/scripts/preview/crystal/viewer.html?v=14'
+  frame.src='/scripts/preview/crystal/viewer.html?v=15'
   $('model').append(frame)
   $('walkBtn').disabled=true
-  $('walkBtn').lastElementChild.textContent='点亮楼阁中…'
+  $('hint').textContent='正在加载建筑…'
+  $('walkBtn').querySelector('span').textContent='点亮楼阁中…'
   timeout=setTimeout(fail,45000)
 }
 function route(){
@@ -93,6 +96,7 @@ async function enter(invite=false){
   }
   status('穿过月光，进入楼阁…')
   hidePal(true);petAnimation?.cancel()
+  $('stage').classList.add('playing')
   $('chrome').hidden=true
   $('quit').hidden=false
   frame.contentWindow.inviting=invite
@@ -110,6 +114,8 @@ window.addEventListener('message',e=>{
   const s=e.data
   if(s?.type==='invite.accept')return accept()
   if(s?.type==='invite.show'&&state==='invite'){$('ask').hidden=false;return}
+  if(state==='play'&&s?.type==='open.manual')return openPanel(false)
+  if(state==='play'&&s?.type==='open.skin')return openPanel(true)
   if(s?.type==='leave')return closeWorld()
   if(s?.type!=='moonrise-state')return
   if(s.error||s.walkFailed)return fail()
@@ -124,14 +130,16 @@ window.addEventListener('message',e=>{
     const repeat=state==='reopen'
     state='orbit';status()
     $('hint').textContent='拖动环览 · 滚轮或双指缩放'
-    $('walkBtn').disabled=false;$('walkBtn').lastElementChild.textContent='进入方块世界'
+    $('walkBtn').disabled=false;$('walkBtn').querySelector('span').textContent='进入方块世界'
     document.querySelector('.bar').hidden=false
+    if($('panel').open)send('pause')
     if(repeat)enter()
-    else if(awake())enter(true)
+    else if(awake()&&!$('panel').open)enter(true)
   }
 })
 $('decline').onclick=()=>{
   $('ask').hidden=$('quit').hidden=true
+  $('stage').classList.remove('playing')
   hidePal(false);$('chrome').hidden=false
   state='orbit';$('walkBtn').disabled=false;send('walk')
 }
@@ -142,4 +150,3 @@ document.querySelectorAll('[data-cmd]').forEach(b=>b.onclick=()=>send(b.dataset.
 window.addEventListener('hashchange',route)
 window.addEventListener('pagehide',closeWorld)
 window.addEventListener('pageshow',e=>{if(e.persisted)route()})
-route()

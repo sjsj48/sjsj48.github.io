@@ -1,29 +1,44 @@
-import {actor,skinOf} from './actor.js?v=14'
-import {terrain} from './physics.js?v=14'
-import {companion} from './friend.js?v=14'
+import {actor,skinOf} from './actor.js?v=15'
+import {terrain} from './physics.js?v=15'
+import {companion} from './friend.js?v=15'
 
 export async function createMoonriseWalk(T,world,model,states,canvas){
   const land=terrain(model,states)
   const skin=await skinOf(T)
-  const player=actor(T,world),pal=actor(T,world,skin)
+  const pal=actor(T,world,skin)
+  let player,visitorTexture,disposed=false
+  async function applyVisitor(profile){
+    let next
+    try{
+      if(profile){
+        next=await new T.TextureLoader().loadAsync(profile.url)
+        if(disposed||next.image.width!==64||next.image.height!==64)throw Error('Invalid visitor texture')
+        next.colorSpace=T.SRGBColorSpace;next.magFilter=next.minFilter=T.NearestFilter
+        next.generateMipmaps=false
+      }
+      const replacement=actor(T,world,next,profile?.slim??true)
+      player?.dispose();visitorTexture?.dispose()
+      player=replacement;visitorTexture=next
+    }catch(e){next?.dispose();throw e}
+  }
+  try{await applyVisitor(parent.currentVisitor?.())}catch{await applyVisitor(null)}
   const ui=document.createElement('div')
   ui.id='hud';ui.hidden=true
-  const actions={view:['view','第一人称'],guide:['guide','导览'],talk:['talk','招呼'],home:['reset','出生点'],full:['full','全屏'],info:['help','操作']}
+  const actions={view:['view','第一人称'],guide:['guide','导览'],talk:['talk','招呼'],home:['reset','出生点'],full:['full','全屏'],info:['book','教程'],closet:['shirt','皮肤']}
   ui.innerHTML='<div id="actions">'+Object.entries(actions).map(([id,[icon,name]])=>
     '<button id="'+id+'" title="'+name+'" aria-label="'+name+'"><i data-icon="'+icon+'"></i><span>'+name+'</span></button>').join('')+
-    '</div><div id="joy" aria-label="移动摇杆"><i></i></div><button id="jump" aria-label="跳跃"><i data-icon="jump"></i></button><button id="duck" aria-label="潜行"><i data-icon="down"></i></button><div id="aim"></div><div id="keys">单击锁定鼠标　·　F5 视角　·　E 互动　·　Esc 释放</div><button id="bubble" hidden></button><div id="label" hidden>小水晶</div><div id="toast" hidden></div><aside id="help" hidden></aside>'
+    '</div><div id="joy" aria-label="移动摇杆"><i></i></div><button id="jump" aria-label="跳跃"><i data-icon="jump"></i></button><button id="duck" aria-label="潜行"><i data-icon="down"></i></button><div id="aim"></div><div id="keys">WASD 移动　·　空格跳跃　·　鼠标转向　·　H 教程</div><button id="bubble" hidden></button><div id="label" hidden>小水晶</div><div id="toast" hidden></div>'
   document.body.append(ui);window.icons?.()
   const q=id=>ui.querySelector('#'+id)
   const coarse=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0
   ui.classList.toggle('touch',coarse)
-  q('help').textContent='WASD 移动　空格跳跃　Shift 潜行　Ctrl 疾跑\n单击锁定鼠标，Esc 释放。也可以按住拖动。\nF5 切换视角，自由观察时空格上升、Shift 下降。\nE 和小水晶说话，G 开关导览，R 回到出生点。\n手机左摇杆移动，右侧滑动看向，箭头跳跃或潜行。\n按右上角退出，或按 X 返回模型封面。'
   const abort=new AbortController()
   const listen=(on,type,fn)=>on.addEventListener(type,fn,{signal:abort.signal})
   const viewNames=['第一人称','第三人称 · 背面','第三人称 · 正面','自由观察']
   const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
   const post=type=>parent.postMessage({type},location.origin)
   const keys=new Set(),stick={x:0,y:0}
-  let active=false,invite=false,mode=0,age=0,yaw=0,pitch=.16,who,eye,free,ready=false,dtLast=0
+  let active=false,invite=false,mode=0,age=0,yaw=0,pitch=.16,who,eye,free,ready=false
   let vx=0,vz=0,jump=false,drag=null,stickID=null,held=false,low=false
   let speech='',until=0,hide=0,screen=null
   function toast(text){q('toast').textContent=text;q('toast').hidden=false;hide=age+2.6}
@@ -43,6 +58,14 @@ export async function createMoonriseWalk(T,world,model,states,canvas){
     q('aim').hidden=n!==0;clear()
     if(active&&!invite)toast(name)
   }
+  function faceVisitor(){
+    pitch=.13;setMode(2)
+    toast('已换装 · 当前为正面视角')
+  }
+  window.applyVisitor=async profile=>{
+    await applyVisitor(profile)
+    if(active&&!invite)faceVisitor()
+  }
   function reset(){
     who=land.body(57.5,77.5);eye=who.y+1.62;pitch=.21;yaw=0
     npc.reset();speech='';age=until=hide=0;ready=false
@@ -61,7 +84,10 @@ export async function createMoonriseWalk(T,world,model,states,canvas){
     invite=window.inviting=false
     for(const id of ['actions','aim','keys','joy','jump','duck'])q(id).hidden=false
     reset();canvas.focus({preventScroll:true})
-    if(coarse)toast('左侧移动 · 右侧滑动转向')
+    if(visitorTexture){
+      setMode(1);toast('已换装 · 切换视角看正面')
+    }else if(coarse)toast('左手摇杆移动 · 右手滑动转向')
+    else toast('单击锁定鼠标 · Esc 释放')
     canvas.animate([{opacity:.45},{opacity:1}],{duration:340})
   }
   window.beginAdventure=start
@@ -84,13 +110,16 @@ export async function createMoonriseWalk(T,world,model,states,canvas){
     }catch{toast('当前浏览器仅支持铺满窗口，可横屏体验')}
     canvas.focus()
   }
+  function panel(name){
+    clear();release();post('open.'+name)
+  }
   for(const [id,fn] of Object.entries({view:()=>setMode((mode+1)%4),home:reset,guide,talk,bubble:talk,full,
-     info:()=>{q('help').hidden=!q('help').hidden;release()}})){
+     info:()=>panel('manual'),closet:()=>panel('skin')})){
     q(id).onclick=()=>{fn();canvas.focus({preventScroll:true})}
   }
-  const codes=['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','ControlLeft','ControlRight','F5','KeyR','KeyE','KeyG','KeyX']
+  const codes=['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','ControlLeft','ControlRight','F5','KeyR','KeyE','KeyG','KeyX','KeyH','KeyK']
   listen(window,'keydown',e=>{
-    if(e.code==='Escape'){release();q('help').hidden=true;return}
+    if(e.code==='Escape'){release();clear();return}
     if(!active||invite||!codes.includes(e.code))return
     e.preventDefault();if(e.repeat)return
     keys.add(e.code)
@@ -98,6 +127,8 @@ export async function createMoonriseWalk(T,world,model,states,canvas){
     if(e.code==='KeyR')reset()
     if(e.code==='KeyG')guide()
     if(e.code==='KeyE')talk()
+    if(e.code==='KeyH')panel('manual')
+    if(e.code==='KeyK')panel('skin')
     if(e.code==='KeyX')post('leave')
     if(e.code==='Space')jump=true
   })
@@ -157,7 +188,7 @@ export async function createMoonriseWalk(T,world,model,states,canvas){
   listen(q('duck'),'pointerdown',e=>{low=true;q('duck').setPointerCapture(e.pointerId)})
   function tick(dt,quality){
     if(!active)return
-    age+=dt;dtLast=dt;who.shadow=npc.pos.shadow=quality>0&&!invite
+    age+=dt;who.shadow=npc.pos.shadow=quality>0
     if(invite){
       npc.update(dt,who,false,true)
       if(age>1&&!ready){post('invite.show');ready=true}
@@ -165,7 +196,7 @@ export async function createMoonriseWalk(T,world,model,states,canvas){
       return
     }
     const duck=low||keys.has('ShiftLeft')||keys.has('ShiftRight')
-    const run=keys.has('ControlLeft')||keys.has('ControlRight')
+    const run=Math.hypot(stick.x,stick.y)>.96||keys.has('ControlLeft')||keys.has('ControlRight')
     const f=keys.has('KeyW')-keys.has('KeyS')-stick.y
     const r=keys.has('KeyD')-keys.has('KeyA')+stick.x
     const speed=(mode===3?run?18:9:duck?1.5:run?5.62:4.3)/Math.max(1,Math.hypot(f,r))
@@ -184,8 +215,11 @@ export async function createMoonriseWalk(T,world,model,states,canvas){
     eye=who.ground?clamp(eye+(desired-eye)*(1-Math.exp(-dt*19)),who.y+1.05,who.y+1.69):desired
     player.pose(who,Math.PI-yaw,moved/Math.max(dt,.001),dt,false,0,-pitch*.64)
     npc.update(dt,who,moved>.002,false)
-    q('guide').setAttribute('aria-pressed',!!npc.stop)
-    q('guide').lastElementChild.textContent=npc.stop||'导览'
+    const destination=npc.stop||'导览'
+    if(q('guide').lastElementChild.textContent!==destination){
+      q('guide').setAttribute('aria-pressed',!!npc.stop)
+      q('guide').lastElementChild.textContent=destination
+    }
     q('toast').hidden=age>hide
     q('keys').hidden=!!document.pointerLockElement||age>6
   }
@@ -194,7 +228,7 @@ export async function createMoonriseWalk(T,world,model,states,canvas){
     camera.near=.065
     if(invite){
       const z=78.7+Math.pow(Math.max(0,1-age/1.2),3)*4
-      camera.position.set(56.5,3.5,z);look.set(56.5,2.76,74.5)
+      camera.position.set(56.5,3.5,z);look.set(56.5,2.96,74.5)
       camera.fov=innerHeight>innerWidth?57:48
     }else{
       const dx=Math.sin(yaw)*Math.cos(pitch),dz=-Math.cos(yaw)*Math.cos(pitch),dy=Math.sin(pitch)
@@ -210,6 +244,7 @@ export async function createMoonriseWalk(T,world,model,states,canvas){
       player.root.visible=mode===3||d>.68
       camera.position.set(origin.x-dx*side*d,origin.y-dy*side*d,origin.z-dz*side*d)
       look.set(camera.position.x+dx*side,camera.position.y+dy*side,camera.position.z+dz*side)
+      if(d>.68)look.y-=Math.min(.12,.38/d)
       camera.fov=innerHeight>innerWidth?83:70
     }
     camera.updateProjectionMatrix();camera.lookAt(look);camera.updateMatrixWorld()
@@ -234,7 +269,10 @@ export async function createMoonriseWalk(T,world,model,states,canvas){
     canvas.dataset.pose=[who.x,who.y,who.z,mode,pos.x,pos.z].map(n=>n.toFixed(2)).join(',')
   }
   function dispose(){
-    clear();release();abort.abort();ui.remove();skin.dispose()
+    disposed=true
+    clear();release();abort.abort();ui.remove()
+    player.dispose();pal.dispose();skin.dispose();visitorTexture?.dispose()
+    delete window.applyVisitor;delete window.beginAdventure
     if(parent.document.fullscreenElement)parent.document.exitFullscreen().catch(()=>{})
     else if(parent.document.webkitFullscreenElement)parent.document.webkitExitFullscreen()
   }

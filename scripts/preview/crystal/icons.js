@@ -1,4 +1,10 @@
 const paths={
+ shirt:'M8 3 2 6l2 6 2-1v10h12V11l2 1 2-6-6-3a4 4 0 0 1-8 0Z',
+ close:'M6 6l12 12M6 18 18 6',check:'M4 12l5 5L20 6',
+ search:'M17 10A7 7 0 1 1 3 10a7 7 0 0 1 14 0Zm-2 5 6 6',
+ desktop:'M2 4h20v13H2zM8 21h8m-4 0v-4',mobile:'M7 2h10q1 0 1 1v18q0 1-1 1H7q-1 0-1-1V3q0-1 1-1Zm4 17h2',
+ book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+ blocks:'m12 2 9 5v10l-9 5-9-5V7l9-5ZM3 7l9 5 9-5m-9 5v10',
  back:'M20 12H4m7-7-7 7 7 7',arrow:'M4 12h16m-7-7 7 7-7 7',
  exit:'M11 4H4v16h7m-1-8h11m-5-5 5 5-5 5',
  walk:'M15 5a2 2 0 1 1 0-4 2 2 0 0 1 0 4ZM5 12l4-5 5 1 3 4 4 1M13 8l-3 6-2 5-5 2m7-7 5 2 2 6',
@@ -14,5 +20,5 @@ const paths={
  help:'M9 8a3 3 0 1 1 5 2c-1 1-2 1-2 4m0 3v.3M22 12a10 10 0 1 0-20 0 10 10 0 1 0 20 0',
  talk:'M5 16H3V4h18v12h-9l-6 5v-5M8 10h.1M12 10h.1M16 10h.1'
 }
-function icons(){document.querySelectorAll('[data-icon]').forEach(i=>i.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[i.dataset.icon]+'"/></svg>')}
+function icons(root=document){root.querySelectorAll('[data-icon]').forEach(i=>i.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[i.dataset.icon]+'"/></svg>')}
 icons()

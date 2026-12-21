@@ -1,10 +1,11 @@
 <!doctype html>
 <html lang="zh-CN"><head>
 <base href="/">
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#221b39"><meta name="robots" content="noindex">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6edff"><meta name="robots" content="noindex">
 <title>小水晶的方块奇遇 · 新岁同游 2027</title>
-<link rel="stylesheet" href="/scripts/preview/crystal/island.css?v=14">
+<link rel="icon" href="/assets/avatar/avatar-160.webp">
+<link rel="stylesheet" href="/scripts/preview/crystal/island.css?v=15">
 </head>
 <body>
 <main class="site-scroll">
@@ -18,21 +19,67 @@
  </div></article>
 </section>
 <section id="stage" hidden>
- <div id="model"></div>
- <div id="chrome">
- <div class="title"><a href="#home" class="glass" aria-label="返回模拟主页" title="模拟主页"><i data-icon="back"></i></a>
- <div><small>MOONRISE　/　2027</small><h1>新岁同游</h1></div></div>
- <div class="bar glass"><button data-cmd="toggle" title="环绕" aria-label="环绕"><i data-icon="orbit"></i></button><button data-cmd="front" title="正面" aria-label="正面"><i data-icon="front"></i></button><button data-cmd="top" title="俯视" aria-label="俯视"><i data-icon="top"></i></button><button data-cmd="reset" title="复位" aria-label="复位"><i data-icon="reset"></i></button></div>
- <div id="info"><small>小水晶的方块奇遇</small><span>115 × 59 × 83　/　53,562 格</span></div>
- <div id="cta"><button class="main" id="walkBtn" disabled><i data-icon="walk"></i><span>点亮楼阁中…</span></button>
- <div id="hint">拖动环览 · 滚轮或双指缩放</div></div>
- <a class="film glass" href="https://www.bilibili.com/video/BV1FfUnzPEY2/" target="_blank" rel="noopener"><i data-icon="film"></i>看短片</a>
+ <header id="chrome">
+   <a class="brand" href="#home" title="召唤小水晶"><img src="/assets/avatar/avatar-160.webp" alt=""><b>SJSJ48</b><span>召唤小水晶</span></a>
+   <nav aria-label="探索设置">
+    <button class="glass" id="manual"><i data-icon="book"></i>操作教程</button>
+    <button class="glass" id="closet"><i data-icon="shirt"></i><span id="skinName">访客皮肤</span></button>
+   </nav>
+ </header>
+ <div class="exhibit">
+  <div class="title">
+   <div><small>MOONRISE &nbsp; / &nbsp; 新岁同游 2027</small><h1>小水晶的方块奇遇</h1></div>
+   <a class="film" href="https://www.bilibili.com/video/BV1FfUnzPEY2/" target="_blank" rel="noopener"><i data-icon="film"></i>看短片</a>
+  </div>
+  <div class="scene">
+   <div id="model"></div>
+   <div class="bar" hidden>
+     <button data-cmd="toggle" aria-label="自动环绕"><i data-icon="orbit"></i>环绕</button>
+     <button data-cmd="front"><i data-icon="front"></i>正面</button>
+     <button data-cmd="top"><i data-icon="top"></i>俯视</button>
+     <button data-cmd="reset" title="复位" aria-label="复位"><i data-icon="reset"></i></button>
+   </div>
+   <div id="hint">拖动环览 · 滚轮或双指缩放</div>
+  </div>
+  <div class="foot">
+   <div id="info"><i data-icon="blocks"></i><span>115 × 59 × 83</span><span>53,562 个方块</span></div>
+   <button class="main" id="walkBtn" disabled><i data-icon="walk"></i><span>点亮楼阁中…</span><i data-icon="arrow"></i></button>
+  </div>
  </div>
+ <footer>本玩法为玩家二创，非 Minecraft 官方产品。<span>与 Mojang 或 Microsoft 无关联，未经其批准或背书。</span></footer>
  <div id="ask" hidden><b>要不要和我一起探索这个方块世界呀？</b><div><button class="glass" id="decline">先看看</button><button class="main" id="accept">一起出发 <i data-icon="arrow"></i></button></div></div>
  <p id="note" hidden role="status"></p>
- <button id="quit" class="glass" hidden><i data-icon="exit"></i>退出</button>
+ <button id="quit" hidden><i data-icon="exit"></i>退出</button>
 </section>
 </main>
-<script src="/scripts/preview/crystal/icons.js?v=14"></script>
-<script src="/scripts/preview/crystal/island.js?v=14"></script>
+<dialog id="panel" aria-labelledby="panelTitle">
+ <header><h2 id="panelTitle"></h2><button id="dismiss" aria-label="关闭" autofocus><i data-icon="close"></i></button></header>
+ <section id="manualPage">
+  <div class="switch"><button id="desktop"><i data-icon="desktop"></i>电脑</button><button id="mobile"><i data-icon="mobile"></i>手机</button></div>
+  <div id="steps"></div>
+  <p class="fine">第一人称 → 第三人称背面 → 第三人称正面 → 自由观察。自由观察时角色留在原地，切回第一人称继续走。</p>
+  <button class="main" id="gotIt">知道了 <i data-icon="check"></i></button>
+ </section>
+ <section id="skinPage" hidden>
+  <div class="dressing">
+   <figure><canvas id="outfit" width="16" height="32" aria-label="皮肤正面预览"></canvas><figcaption id="outfitName"></figcaption></figure>
+   <div>
+    <form id="findSkin">
+     <label for="playerName">Minecraft Java 版玩家名</label>
+     <input id="playerName" type="text" placeholder="输入玩家名" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="16" required>
+     <button id="lookup" class="glass"><i data-icon="search"></i><span>读取正版皮肤</span></button>
+    </form>
+    <div id="skinStatus" role="status"></div>
+   </div>
+  </div>
+  <p class="fine">只更换你的角色，小水晶会保留原来的样子。读取时会将玩家名发送给 skinrender.dev，从 textures.minecraft.net 获取公开贴图。无需登录，请勿输入密码。所选皮肤仅保留在本次标签页会话。</p>
+  <div class="choices">
+    <button class="glass" id="defaultSkin"><i data-icon="reset"></i>恢复默认</button>
+    <button class="main" id="wear" disabled>穿上皮肤 <i data-icon="check"></i></button>
+  </div>
+ </section>
+</dialog>
+<script src="/scripts/preview/crystal/icons.js?v=15"></script>
+<script src="/scripts/preview/crystal/island.js?v=15"></script>
+<script src="/scripts/preview/crystal/wardrobe.js?v=15"></script>
 </body></html>
