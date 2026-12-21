@@ -1,0 +1,145 @@
+// Only the sandbox launcher participates in the session. No changes to the live homepage.
+const $=id=>document.getElementById(id)
+const here=location.pathname+location.search
+document.querySelectorAll('a[href^="#"]').forEach(a=>a.href=here+a.hash)
+const storeKey='sjsj48.crystal.preview.awake'
+const awake=()=>document.documentElement.classList.contains('pal-awake')
+const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
+let busy=false,count=0,last=0,frame,serial=0,timeout,state='',petAnimation
+const pet=()=>$('pet-preview')?.shadowRoot
+function sync(){
+  try{sessionStorage.setItem(storeKey,awake()?'1':'0')}catch{}
+  $('pats').textContent=awake()?'小水晶来啦！带她去看楼阁吧。':'连续点五次头像，召唤小水晶。'
+}
+new MutationObserver(sync).observe(document.documentElement,{attributeFilter:['class']})
+function summon(){
+  if(busy||awake())return
+  if(pet()){pet().getElementById('start').click();return}
+  busy=true
+  const js=document.createElement('script')
+  js.src='/scripts/interaction/crystal-companion-v18.js?v=crystal22'
+  js.onload=()=>{busy=false;sync();if(frame&&state==='orbit')enter(true)}
+  js.onerror=()=>{busy=false;$('pats').textContent='没连上，再摸五次试试。'}
+  document.head.append(js)
+}
+document.querySelector('.portrait-frame').onclick=()=>{
+  if(awake()||busy)return
+  const now=performance.now()
+  count=now-last<3000?count+1:1;last=now
+  $('pats').textContent='摸摸头　'+count+' / 5'
+  if(count===5){count=0;summon()}
+}
+try{if(sessionStorage.getItem(storeKey)==='1')summon()}catch{}
+function hidePal(value){
+  if($('pet-preview'))$('pet-preview').hidden=value
+
+}
+function status(text=''){
+  $('note').textContent=text;$('note').hidden=!text
+}
+function send(action){frame?.contentWindow?.postMessage({type:'moonrise',action},location.origin)}
+function closeWorld(){
+  serial++;clearTimeout(timeout)
+  petAnimation?.cancel()
+  if(frame){
+    try{frame.contentWindow.stopCrystal?.()}catch{}
+    frame.remove();frame=null
+  }
+  hidePal(false)
+  $('ask').hidden=$('quit').hidden=true
+  $('chrome').hidden=false
+  $('walkBtn').disabled=false
+  $('walkBtn').lastElementChild.textContent='重新进入'
+  $('hint').textContent='再次进入即可恢复三维场景'
+  document.querySelector('.bar').hidden=true
+  status();state='closed'
+}
+function fail(){
+  closeWorld()
+  status('加载失败，请检查网络或 WebGL 2 后重试。')
+}
+function openWorld(play=false){
+  if(frame)return
+  state=play?'reopen':'loading'
+  frame=document.createElement('iframe')
+  frame.title='新岁同游三维建筑'
+  frame.allowFullscreen=true
+  frame.src='/scripts/preview/crystal/viewer.html?v=14'
+  $('model').append(frame)
+  $('walkBtn').disabled=true
+  $('walkBtn').lastElementChild.textContent='点亮楼阁中…'
+  timeout=setTimeout(fail,45000)
+}
+function route(){
+  closeWorld()
+  const home=location.hash==='#home'
+  $('home').hidden=!home;$('stage').hidden=home
+  if(!home)openWorld()
+}
+async function enter(invite=false){
+  if(state!=='orbit')return
+  state='entering';$('walkBtn').disabled=true
+  const id=serial,actor=pet()?.getElementById('pet')
+  if(invite&&actor&&!reduced){
+    status('哇！这里居然可以进去诶！')
+    const b=actor.getBoundingClientRect()
+    const dx=innerWidth*.50-b.x-b.width/2,dy=innerHeight*.46-b.y-b.height/2
+    const steps=[{offset:0,translate:'0px 0px'},{offset:.23,translate:'0px -14px',rotate:'-9deg'}]
+    for(let i=1;i<=10;i++)steps.push({offset:.23+.042*i,translate:dx*i*.065+'px '+(-12*(i%2))+'px',rotate:(i%2?6:-6)+'deg'})
+    steps.push({offset:.83,translate:dx*.86+'px '+(dy-58)+'px',scale:'.83'},{offset:1,translate:dx+'px '+dy+'px',scale:'.06',opacity:0})
+    petAnimation=actor.animate(steps,{duration:1850,fill:'forwards'})
+    await petAnimation.finished.catch(()=>{})
+    if(id!==serial)return
+  }
+  status('穿过月光，进入楼阁…')
+  hidePal(true);petAnimation?.cancel()
+  $('chrome').hidden=true
+  $('quit').hidden=false
+  frame.contentWindow.inviting=invite
+  send('walk')
+  timeout=setTimeout(fail,25000)
+}
+function accept(){
+  if(state!=='invite')return
+  $('ask').hidden=true;state='play'
+  frame.contentWindow.beginAdventure()
+  frame.focus()
+}
+window.addEventListener('message',e=>{
+  if(!frame||e.source!==frame.contentWindow||e.origin!==location.origin)return
+  const s=e.data
+  if(s?.type==='invite.accept')return accept()
+  if(s?.type==='invite.show'&&state==='invite'){$('ask').hidden=false;return}
+  if(s?.type==='leave')return closeWorld()
+  if(s?.type!=='moonrise-state')return
+  if(s.error||s.walkFailed)return fail()
+  if(!s.ready)return
+  document.querySelector('[data-cmd=toggle]').setAttribute('aria-pressed',!!s.rotating)
+  if(s.walking&&state==='entering'){
+    clearTimeout(timeout);status()
+    state=frame.contentWindow.inviting?'invite':'play'
+    frame.focus()
+  }else if(state==='loading'||state==='reopen'){
+    clearTimeout(timeout)
+    const repeat=state==='reopen'
+    state='orbit';status()
+    $('hint').textContent='拖动环览 · 滚轮或双指缩放'
+    $('walkBtn').disabled=false;$('walkBtn').lastElementChild.textContent='进入方块世界'
+    document.querySelector('.bar').hidden=false
+    if(repeat)enter()
+    else if(awake())enter(true)
+  }
+})
+$('decline').onclick=()=>{
+  $('ask').hidden=$('quit').hidden=true
+  hidePal(false);$('chrome').hidden=false
+  state='orbit';$('walkBtn').disabled=false;send('walk')
+}
+$('accept').onclick=accept
+$('quit').onclick=closeWorld
+$('walkBtn').onclick=()=>frame?enter():openWorld(true)
+document.querySelectorAll('[data-cmd]').forEach(b=>b.onclick=()=>send(b.dataset.cmd))
+window.addEventListener('hashchange',route)
+window.addEventListener('pagehide',closeWorld)
+window.addEventListener('pageshow',e=>{if(e.persisted)route()})
+route()
