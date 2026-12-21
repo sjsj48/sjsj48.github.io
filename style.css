@@ -1924,3 +1924,9 @@ body:has(.mr,#results) #orb-tip{display:none!important}
  .mr-note{padding:12px 15px}
  .mr-kicker{flex-wrap:wrap;gap:5px}
 }
+
+/* Moonrise walk mode: leave only exit and fullscreen controls above the scene. */
+.mr-stage:not(.is-loaded) [data-act=walk]{display:none}
+.mr-stage.is-walking .mr-presets button:not([data-act=walk]),.mr-stage.is-walking .mr-hint,.mr-stage.is-walking .mr-zoom :not([data-act=expand]):not([data-act=expand] *){display:none}
+.mr-stage.is-walking .mr-presets{gap:0}
+@media(max-width:390px){.mr-presets button{padding-inline:6px}.mr-presets button[data-act=walk] svg{display:none}}

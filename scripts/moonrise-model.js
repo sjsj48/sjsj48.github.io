@@ -3955,6 +3955,7 @@ void main(){
 ;((viewer) => viewer({
   Vector3:D, PerspectiveCamera:Me, Scene:ds, WebGLRenderer:ka,
   TextureLoader:Cs, SRGBColorSpace:ye, NearestFilter:be,
+  Object3D:Ae, Mesh:ge, Geometry:De, Attribute:_e, Material:xn,
   build:wh, illuminate:Dh, effects:Lh, grading:Uh
 }))(async function viewer(T) {
   'use strict'
@@ -3965,9 +3966,10 @@ void main(){
   const current = { ...home }, target = { ...home }
   let rotating = !reduce, paused = false, inView = true
   let ready = false, failed = false, raf = 0
+  let walk=null, walkLoading=false, walkFailed=false
   const pointers = new Map()
   const send = () => {
-    const message = { type:'moonrise-state', ready, rotating, paused, error:failed, zoom:target.zoom, manual:pointers.size>0 }
+    const message = { type:'moonrise-state', ready, rotating, paused, error:failed, zoom:target.zoom, manual:pointers.size>0, walking:!!walk?.active, walkLoading, walkFailed }
     if (parent !== window) parent.postMessage(message, '*')
   }
   const fail = error => {
@@ -4006,14 +4008,28 @@ void main(){
       wake()
       send()
     }
+    async function toggleWalk(){
+      if(!ready || walkLoading)return;
+      if(walk?.active){walk.setActive(false);last=0;wake();send();return;}
+      walkLoading=true;walkFailed=false;send();
+      try{
+        if(!walk){
+          await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='scripts/moonrise-walk.js?v=1';script.onload=resolve;script.onerror=()=>{script.remove();reject(Error('Walk module unavailable'))};document.head.append(script)});
+          walk=await window.createMoonriseWalk(T,world,model,data.states,canvas);
+        }
+        pointers.clear();rotating=false;walk.setActive(true);last=0;wake();
+      }catch(e){walkFailed=true;console.warn('Moonrise walk',e)}finally{walkLoading=false;send()}
+    }
     function command(action) {
+      if(action==='walk')return toggleWalk();
+      if(walk?.active && !['pause','resume','state'].includes(action))return;
       switch(action) {
         case 'reset': return preset(home.yaw,home.pitch,1)
         case 'front': return preset(0,4,1)
         case 'top': return preset(0,89.8,1)
         case 'zoomIn': return zoom(1.23)
         case 'zoomOut': return zoom(1/1.23)
-        case 'pause': paused = true; last=0; break
+        case 'pause': paused = true; walk?.clear(); last=0; break
         case 'resume': paused = false; last=0; break
         case 'toggle': rotating=!rotating; break
         case 'state': break
@@ -4090,7 +4106,7 @@ void main(){
       raf=0
       if (failed || paused || !inView || document.hidden) return
       const active = pointers.size || (!rotating && changed()) || Math.abs(current.zoom-target.zoom)>.002
-      const interval = 1000/(active ? 60 : handheld ? 24 : 30)-1
+      const interval = 1000/(walk?.active ? 30 : active ? 60 : handheld ? 24 : 30)-1
       if (last && now-last<interval && !resizePending) return wake()
       try {
         if (resizePending) resize()
@@ -4099,14 +4115,14 @@ void main(){
         if (rotating && !pointers.size) target.yaw+=dt*2.2
         const amount=reduce || pointers.size ? 1 : 1-exp(-dt*10)
         for (const k of ['yaw','pitch','zoom']) current[k]+=(target[k]-current[k])*amount
-        placeCamera()
+        if(walk?.active){walk.tick(dt);walk.cameraAt(camera,look)}else placeCamera()
         if (!reduce || rotating) time+=dt
         while (time > timeline.hits[7]+2.6) timeline.hits=timeline.hits.map(t=>t+12.2)
         model.sort(camera)
         update(time,canvas.height*min(2.6,current.zoom),timeline)
-        post.render(world,camera,time,radius,.06,true,neutral)
+        post.render(world,camera,time,walk?.active?10:radius,walk?.active?0:.06,true,neutral)
         if (!ready) {ready=true;send()}
-        if (!reduce || rotating || changed()) wake()
+        if (walk?.active || !reduce || rotating || changed()) wake()
       } catch(e) {fail(e)}
     }
     const distance=()=>{
@@ -4116,6 +4132,7 @@ void main(){
     let previousTap=0, tapX=0,tapY=0
     canvas.addEventListener('pointerdown',e=>{
       if(e.button!==0)return
+      if(walk?.active){canvas.focus({preventScroll:true});return}
       e.preventDefault()
       canvas.focus({preventScroll:true})
       canvas.setPointerCapture(e.pointerId)
@@ -4155,10 +4172,12 @@ void main(){
     canvas.addEventListener('dblclick',()=>command('reset'))
     canvas.addEventListener('wheel',e=>{
       e.preventDefault()
+      if(walk?.active)return
       const d=e.deltaY*(e.deltaMode===1 ? 20 : e.deltaMode===2 ? 320 : 1)
       zoom(exp(-clamp(d,-200,200)*(e.ctrlKey?.008:.0014)))
     },{passive:false})
     canvas.addEventListener('keydown',e=>{
+      if(walk?.active)return;
       const action=({Home:'reset',' ':'toggle','+':'zoomIn','=':'zoomIn','-':'zoomOut'})[e.key]
       if(action) command(action)
       else if(e.key==='ArrowLeft' || e.key==='ArrowRight')

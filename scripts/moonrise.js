@@ -13,6 +13,7 @@ window.Moonrise=(()=>{
     play:'<path stroke="none" fill="currentColor" d="M7 4.8a1.2 1.2 0 0 1 1.83-1.02l11.1 7.2a1.22 1.22 0 0 1 0 2.04l-11.1 7.2A1.2 1.2 0 0 1 7 19.2Z"/>',
     pause:'<path stroke-width="4" d="M8 6v12m8-12v12"/>',
     toggle:'<path d="M8 17.5C4.5 16.6 2 14.7 2 12c0-3.3 4.5-6 10-6s10 2.7 10 6c0 2.7-2.5 4.8-6.3 5.6m1.6-3.6-2.7 3.8 4 2.2"/><path d="M12 10v4"/>',
+    walk:'<circle cx="12" cy="3.7" r="2"/><path d="m7 21 3-7-1-4-4 3m7-6 3 5 4 1m-8 1 4 3 1 4"/>',
     front:'<path d="M4 21V9l8-6 8 6v12H4Zm5 0v-7h6v7M2 10l10-8 10 8"/>',
     top:'<path d="m3 8 9-5 9 5-9 5-9-5Zm0 5 9 5 9-5M3 17l9 5 9-5"/>',
     reset:'<path d="M3 11a9 9 0 1 1 3 7M3 4v7h7"/>',
@@ -47,7 +48,7 @@ window.Moonrise=(()=>{
         <iframe class="mr-frame" title="${t('拖动旋转建筑，滚轮缩放，双击复位','Drag to orbit, scroll to zoom and double-click to reset')}" allow="fullscreen" src="about:blank"></iframe>
         <div class="mr-status" role="status">${t('正在点亮楼阁…','Lighting the pavilion…')}</div>
         <div class="mr-presets mr-float" role="group" aria-label="${t('模型视角','Camera views')}">
-          ${button('toggle','环绕','Orbit',true)}${button('front','正面','Front',true)}${button('top','俯视','Top',true)}
+          ${button('toggle','环绕','Orbit',true)}${button('front','正面','Front',true)}${button('top','俯视','Top',true)}${button('walk','漫游','Walk',true)}
         </div>
         <div class="mr-hint">${ico('drag')}<span class="mr-mouse">${t('拖动旋转 · 滚轮缩放','Drag to orbit · Scroll to zoom')}</span><span class="mr-touch">${t('单指旋转 · 双指缩放','Drag to orbit · Pinch to zoom')}</span></div>
         <div class="mr-zoom mr-float">
@@ -202,10 +203,16 @@ window.Moonrise=(()=>{
         clearTimeout(timer);ready=true;
         stage.classList.remove('is-fallback');stage.classList.add('is-loaded');status.hidden=true;
         rotating=e.data.rotating;if(e.data.manual)pose='';preset();
+        const walkButton=el('[data-act=walk]');
+        stage.classList.toggle('is-walking',!!e.data.walking);
+        walkButton.disabled=!!e.data.walkLoading;
+        walkButton.setAttribute('aria-pressed',String(!!e.data.walking));
+        walkButton.lastElementChild.textContent=e.data.walkLoading?t('加载中','Loading'):e.data.walking?t('退出漫游','Exit walk'):t('漫游','Walk');
+        walkButton.title=e.data.walkFailed?t('漫游暂不可用，点击重试','Walk unavailable; retry'):walkButton.lastElementChild.textContent;
         if(player&&!e.data.paused)send('pause');
       }
     });
-    frame.srcdoc="<!doctype html>\n<html lang=\"zh-CN\"><head><meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\n<title>新岁同游 · 建筑环览</title>\n<style>\nhtml,body,canvas{width:100%;height:100%;margin:0;overflow:hidden;display:block;touch-action:none}\nhtml{background:#0b101f}\nbody{user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}\ncanvas{cursor:grab;outline:none}\ncanvas:active{cursor:grabbing}\n</style></head><body>\n<script src=\"scripts/moonrise-model.js?v=1\"></script></body></html>";
+    frame.srcdoc="<!doctype html>\n<html lang=\""+root.lang+"\"><head><meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\n<title>新岁同游 · 建筑环览</title>\n<style>\nhtml,body,canvas{width:100%;height:100%;margin:0;overflow:hidden;display:block;touch-action:none}\nhtml{background:#0b101f}\nbody{user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}\ncanvas{cursor:grab;outline:none}\ncanvas:active{cursor:grabbing}\n</style></head><body>\n<script src=\"scripts/moonrise-model.js?v=2\"></script></body></html>";
     const expand=el('[data-act=expand]');
     const full=()=>document.fullscreenElement===stage||stage.classList.contains('is-wide');
     const updateFull=()=>{
