@@ -53,7 +53,7 @@ html:lang(en) .portrait-frame::after{content:'✦ Pat 5 times to summon me!'}
 <script>
 (()=>{
  let count=0,last=-Infinity,busy=false,loaded=false,reset;
- const petURL='scripts/interaction/crystal-companion-v18.js?v=crystal22';
+ const petURL='scripts/interaction/crystal-companion-v18.js?v=crystal23';
  const warmPet=()=>{if(navigator.connection?.saveData)return;const link=document.createElement('link');link.rel='preload';link.as='script';link.href=petURL;link.setAttribute('fetchpriority','low');document.head.append(link)};
  const schedulePet=()=>{const boot=document.querySelector('#boot');if(boot&&!boot.classList.contains('done')){setTimeout(schedulePet,250);return}setTimeout(warmPet,1000)};schedulePet();
  document.addEventListener('click',event=>{
@@ -80,14 +80,17 @@ html:lang(en) .portrait-frame::after{content:'✦ Pat 5 times to summon me!'}
 (()=>{
  const root=document.documentElement,view=document.getElementById('view');
  let stageSeen=null,animation=null,bubble=null,hiddenActor=null;
+ const returning=new URLSearchParams(location.search).has('crystalReturn');
+ let restorePending=returning;
+ if(returning){const js=document.createElement('script');js.src='/scripts/interaction/crystal-companion-v18.js?v=crystal23';js.onload=()=>{restorePending=false;stageSeen=view.querySelector('.mr-stage');window.dispatchEvent(new Event('crystal-adventure-resume'))};addEventListener('DOMContentLoaded',()=>document.head.append(js),{once:true})}
  function cleanup(){
   animation?.cancel();animation=null;bubble?.remove();bubble=null;
-  if(hiddenActor){hiddenActor.style.visibility='';hiddenActor=null}
+  if(hiddenActor){hiddenActor.style.visibility='';hiddenActor=null;window.dispatchEvent(new Event('crystal-adventure-resume'))}
  }
  function check(){
   const stage=view.querySelector('.mr-stage');
   if(!stage){stageSeen=null;cleanup();return}
-  if(stage===stageSeen||!root.classList.contains('pal-awake'))return;
+  if(restorePending||stage===stageSeen||!root.classList.contains('pal-awake'))return;
   const actor=document.getElementById('pet-preview')?.shadowRoot?.getElementById('pet');
   if(!actor)return;
   const target=stage.getBoundingClientRect(),from=actor.getBoundingClientRect();
@@ -97,14 +100,14 @@ html:lang(en) .portrait-frame::after{content:'✦ Pat 5 times to summon me!'}
   const dy=Math.max(40,Math.min(innerHeight-40,target.top+target.height/2))-from.top-from.height/2;
   function reveal(){
    if(!stage.isConnected||stageSeen!==stage)return;
-   hiddenActor=actor;actor.style.visibility='hidden';
+   hiddenActor=actor;actor.style.visibility='hidden';window.dispatchEvent(new Event('crystal-adventure-pause'));
    bubble=document.createElement('aside');bubble.className='glass';
-   bubble.style.cssText='position:fixed;bottom:calc(90px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:9999;width:max-content;max-width:calc(100vw - 32px);padding:16px 20px;border-radius:22px;text-align:center;box-shadow:0 8px 32px #8563c53b;background:var(--glass, #f7efff);color:#62389a';
+   bubble.style.cssText='position:fixed;bottom:calc(90px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:9999;width:max-content;max-width:calc(100vw - 32px);padding:16px 20px;border-radius:22px;text-align:center;box-shadow:0 8px 32px #8563c53b;background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(239,226,255,.95));border:1px solid #fff;backdrop-filter:blur(20px);color:#62389a';
    bubble.setAttribute('role','status');
    const line=document.createElement('p');line.textContent='咦？小水晶怎么不见了？';line.style.margin='0 0 12px';
    const button=document.createElement('button');button.type='button';button.className='pill primary-glass';button.textContent='看看她去哪了 →';
-   button.onclick=()=>{try{sessionStorage.setItem('sjsj48.crystal.preview.awake','1')}catch{}location.assign('/scripts/preview/crystal/index.html?v=16#world')};
-   bubble.append(line,button);document.body.append(bubble);
+   button.onclick=()=>{try{sessionStorage.setItem('sjsj48.crystal.preview.awake','1')}catch{}location.assign('/scripts/preview/crystal/index.html?v=17#world')};
+   bubble.append(line,button);document.body.append(bubble);bubble.animate([{opacity:0,translate:'0 12px',scale:'.94'},{opacity:1,translate:'0 0',scale:'1'}],{duration:320,easing:'ease-out'});
   }
   if(matchMedia('(prefers-reduced-motion:reduce)').matches||!actor.animate){reveal();return}
   const run=actor.animate([{translate:'0px 0px'},{translate:dx*.55+'px -18px',offset:.55},{translate:dx+'px '+dy+'px',scale:'.08',opacity:0}],{duration:1150,easing:'ease-in-out',fill:'forwards'});
