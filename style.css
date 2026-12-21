@@ -1738,8 +1738,8 @@ dialog.album-lightbox::backdrop{background:#241b3e70;backdrop-filter:blur(15px);
 .mr-head,.mr-heading,.mr-meta,.mr-record,.mr-credit,.mr-credit span,.mr-kicker,.mr-audio-copy>div{display:flex;align-items:center}
 .mr-head,.mr-meta,.mr-credit{justify-content:space-between;gap:20px}
 .mr-head{margin:0 2px 22px}
-.mr-heading{gap:16px}
-.mr .mr-heading h1{display:flex;align-items:baseline;gap:13px;line-height:1.2;color:var(--mr-ink);letter-spacing:.08em;font-weight:720;font-size:clamp(28px,2.65vw,38px);margin:0}
+.mr-heading{gap:6px;flex-direction:column;align-items:flex-start}
+.mr .mr-heading h1{display:flex;align-items:baseline;gap:13px;line-height:1.2;color:transparent;letter-spacing:.08em;font-weight:720;font-size:clamp(28px,2.65vw,38px);margin:0}
 .mr:lang(en) .mr-heading h1{letter-spacing:-.025em}
 .mr-heading h1 span{font-size:.64em;letter-spacing:.07em;color:#8869aa;font-weight:500;font-variant-numeric:tabular-nums}
 .mr-stage{isolation:isolate;position:relative;overflow:hidden;border-radius:21px;aspect-ratio:2.08;width:100%;background:#161424;box-shadow:0 10px 30px #55356b22,0 0 0 1px #ffffffa9}
@@ -1809,7 +1809,7 @@ dialog.album-lightbox::backdrop{background:#241b3e70;backdrop-filter:blur(15px);
 @media(max-width:700px){
   #view .mr{padding:14px;border-radius:23px}
   .mr-head{flex-wrap:wrap;gap:14px;margin:2px 1px 14px}
-  .mr-heading{gap:11px}
+  .mr-heading{gap:6px}
   .mr .mr-heading h1{font-size:27px;gap:10px}
   .mr-heading h1 span{font-size:18px}
   .mr-stage{aspect-ratio:1.03;border-radius:17px}

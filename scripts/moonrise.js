@@ -30,9 +30,10 @@ window.Moonrise=(()=>{
   function detail(t){
     const button=(key,zh,en,show=false)=>`<button type="button" data-act="${key}" title="${t(zh,en)}" aria-label="${t(zh,en)}">${ico(key)}${show?'<span>'+t(zh,en)+'</span>':''}</button>`;
     return `<article class="glass panel page project-detail mr" lang="${t('zh-CN','en')}">
-      <a class="detail-back mr-back" href="#/projects">${ico('back')}<span>${t('返回项目','Back to projects')}</span></a>
+      <a class="detail-back" href="#/projects">${icon('left')}<span>${t('返回项目','Back to projects')}</span></a>
       <div class="mr-head">
         <div class="mr-heading">
+          <div class="eyebrow">PROJECT / ${String(projects.indexOf(entry)+1).padStart(2,'0')}</div>
           <h1 class="detail-title project-name">${t('新岁同游','Moonrise Pavilion')} <span>2027</span></h1>
         </div>
         <div class="actions mr-actions">
