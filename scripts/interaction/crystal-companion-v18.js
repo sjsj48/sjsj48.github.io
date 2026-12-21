@@ -1034,6 +1034,19 @@ function frame(t){
  requestAnimationFrame(frame);
 }
 
+let adventurePaused=false;
+window.addEventListener('crystal-adventure-pause',()=>{
+ if(adventurePaused||!awake)return;
+ adventurePaused=true;resetScene();closeMenu();clearTimeout(timer);cat.hidden=true;
+ pet.hidden=$('shadow').hidden=true;awake=false;
+});
+window.addEventListener('crystal-adventure-resume',()=>{
+ if(adventurePaused){adventurePaused=false;awake=true;prev=performance.now();pet.hidden=$('shadow').hidden=false;requestAnimationFrame(frame)}
+ if(!awake)return;
+ resetScene();setMode('挥手');next=performance.now()+5000;
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)pet.animate([{translate:'0 -65px',opacity:0},{translate:'0 4px',opacity:1,offset:.75},{translate:'0 -8px',offset:.88},{translate:'0 0'}],{duration:650});
+ say('回来啦！下次还要一起去玩哦～');
+});
 show();
 })();
 })();
